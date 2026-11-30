@@ -1,3 +1,4 @@
+import { getInstagramReelUrls } from "../../../utils/socialMedia";
 import React, { useState, useEffect, useMemo, createContext, useContext, useRef } from "react";
 import { Link, useLocation, useHistory } from 'react-router-dom';
 import { motion, AnimatePresence, useScroll, useTransform, useMotionValue, useSpring, useInView, animate } from "framer-motion";
@@ -18,11 +19,12 @@ import Icon from "../../../components/Icon";
 import FullScreenImage from "../../../components/FullScreenImage";
 import PolicyCategoryItem from "../../../components/PolicyCategoryItem";
 import CuratedContent from "../../../components/CuratedContent";
-import ExperienceReelsCarousel, { extractInstagramReelId } from "../../../components/ExperienceReelsCarousel";
+import ExperienceReelsCarousel from "../../../components/ExperienceReelsCarousel";
 import { getShareText } from "../../../utils/shareUtils";
 import { isDirectBookingPathOrState } from "../../../utils/directBooking";
 import DetailMarquee from "../../../components/DetailMarquee";
 import ReviewRatingSummary from "../../../components/ReviewRatingSummary";
+import { formatHostName, getEventHost } from "../../../utils/eventHost";
 
 const formatImageUrl = (url) => {
   if (!url) return "";
@@ -36,12 +38,6 @@ const formatImageUrl = (url) => {
   const normalizedPath = String(pathPart).replaceAll("%2F", "/");
   const encodedPath = encodeURI(normalizedPath);
   return `https://lkpleadstoragedev.blob.core.windows.net/lead-documents/${encodedPath}${queryPart ? `?${queryPart}` : ""}`;
-};
-
-const formatHostName = (hostPayload) => {
-  const host = hostPayload?.host || hostPayload;
-  const fullName = [host?.firstName, host?.lastName].filter(Boolean).join(" ").trim();
-  return host?.displayName || host?.name || fullName || host?.businessName || "";
 };
 
 const getHostListingTitle = (listing) => (
@@ -2627,15 +2623,10 @@ function HostDetails({ event, hostName }) {
   const isDirect = isDirectBookingPathOrState(location);
   const isMobile = useMobileView();
   const isDark = theme === "dark" || (typeof BG === 'string' && BG.toLowerCase().includes('000'));
-  const displayHostName = hostName || event?.host?.displayName || event?.host?.name || event?.host?.firstName || event?.organizerName;
+  const { hostName: eventHostName, hostAvatar, hostLeadUserId } = getEventHost(event);
+  const displayHostName = hostName || eventHostName;
   const hostProfile = event?.hostProfile;
   const host = hostProfile?.host || hostProfile || event?.host || {};
-  const hostLeadUserId =
-    host?.leadUserId ||
-    hostProfile?.leadUserId ||
-    event?.leadUserId ||
-    event?.host?.leadUserId ||
-    event?.hostId;
   const hostDescription = host?.bio || host?.description || host?.about || host?.summary || "";
   const hostSubtitle = host?.tagline || host?.businessName || host?.companyName || host?.role || "Host";
   const hostPhone = host?.phone || host?.phoneNumber || event?.host?.phone || event?.host?.phoneNumber || "";
@@ -2655,7 +2646,7 @@ function HostDetails({ event, hostName }) {
         <div className="mob-host-card" style={{ borderColor: B, background: isDark ? "#111" : W }}>
           <div className="mob-host-avatar" style={{ background: `linear-gradient(135deg, ${A}20, ${A}08)`, color: A, border: `2px solid ${A}40` }}>
             <img
-              src={formatImageUrl(hostProfile?.profilePhotoUrl || hostProfile?.profileImageUrl || hostProfile?.host?.profilePhotoUrl || hostProfile?.host?.profileImageUrl || host?.profilePhotoUrl || host?.profileImageUrl || host?.avatar || host?.host?.avatar) || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayHostName)}&backgroundColor=0097B2&color=ffffff`}
+              src={formatImageUrl(hostAvatar) || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayHostName)}&backgroundColor=0097B2&color=ffffff`}
               alt={displayHostName}
               style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
               onError={(e) => { e.target.onerror = null; e.target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayHostName)}&backgroundColor=0097B2&color=ffffff`; }}
@@ -2765,7 +2756,7 @@ function HostDetails({ event, hostName }) {
                         padding: "1px"
                       }}>
                         <img
-                          src={formatImageUrl(hostProfile?.profilePhotoUrl || hostProfile?.profileImageUrl || hostProfile?.host?.profilePhotoUrl || hostProfile?.host?.profileImageUrl || host?.profilePhotoUrl || host?.profileImageUrl || host?.avatar || host?.host?.avatar) || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayHostName)}&backgroundColor=0097B2&color=ffffff`}
+                          src={formatImageUrl(hostAvatar) || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayHostName)}&backgroundColor=0097B2&color=ffffff`}
                           style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
                           alt={displayHostName}
                           onError={(e) => {
@@ -3498,8 +3489,7 @@ function EventBookingPopup({ event, selectedAddOns, onUpdateAddonQuantity, onCle
     ticketTypes,
     eventSlots: timeSlots,
     slots: timeSlots,
-    timeSlots,
-    host: event?.hostProfile?.host || event?.host || {}
+    timeSlots
   };
 
   const isFree = event?.eventType?.toLowerCase() === 'free' || event?.event_type?.toLowerCase() === 'free';
@@ -4494,9 +4484,9 @@ export default function EventDetails() {
                             }}
                           >
                             {/* Left side: ONLY image */}
-                            <div style={{ width: "160px", flexShrink: 0, overflow: "hidden", background: W, position: "relative" }}>
+                            <div style={{ width: "160px", minHeight: "160px", alignSelf: "stretch", flexShrink: 0, overflow: "hidden", background: W, position: "relative" }}>
                               {addonImages.length ? (
-                                <div style={{ display: "flex", width: "100%", height: "100%", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
+                                <div style={{ display: "flex", position: "absolute", inset: 0, overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
                                   {addonImages.map((imageUrl, imageIndex) => (
                                     <img
                                       key={`${imageUrl}-${imageIndex}`}
@@ -4633,19 +4623,8 @@ export default function EventDetails() {
           ))}
 
         <ExperienceReelsCarousel
-          reelUrls={Array.from(new Set(
-            (
-              (Array.isArray(event?.socialMediaLinks) && event.socialMediaLinks.length > 0)
-                ? event.socialMediaLinks
-                : (Array.isArray(reviews?.socialMediaLinks) && reviews.socialMediaLinks.length > 0)
-                ? reviews.socialMediaLinks
-                : (Array.isArray(reviews?.data?.socialMediaLinks) && reviews.data.socialMediaLinks.length > 0)
-                ? reviews.data.socialMediaLinks
-                : (Array.isArray(event?.social_media_links) ? event.social_media_links : [])
-            )
-              .map((link) => extractInstagramReelId(typeof link === "string" ? link : link?.url || link?.link || link?.href || ""))
-              .filter(Boolean)
-          ))}
+          socialSources={[event, reviews]}
+          reelUrls={getInstagramReelUrls(event, reviews)}
           title="Event Reels"
           subtitle="Watch real moments & highlights from this event"
           theme={theme}

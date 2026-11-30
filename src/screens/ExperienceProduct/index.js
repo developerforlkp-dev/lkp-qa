@@ -1,3 +1,4 @@
+import { getInstagramReelUrls } from "../../utils/socialMedia";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import { useLocation, useParams, useHistory, Link } from "react-router-dom";
 import moment from "moment";
@@ -1806,9 +1807,9 @@ const ExperienceProduct = () => {
                           }}
                         >
                           {/* Left side: ONLY image */}
-                          <div style={{ width: "160px", flexShrink: 0, overflow: "hidden", background: W, position: "relative" }}>
+                          <div style={{ width: "160px", minHeight: "160px", alignSelf: "stretch", flexShrink: 0, overflow: "hidden", background: W, position: "relative" }}>
                             {addonImages.length ? (
-                              <div style={{ display: "flex", width: "100%", height: "100%", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
+                              <div style={{ display: "flex", position: "absolute", inset: 0, overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
                                 {addonImages.map((imageUrl, imageIndex) => (
                                   <img
                                     key={`${imageUrl}-${imageIndex}`}
@@ -2743,14 +2744,8 @@ const ExperienceProduct = () => {
 
         {!isDirectBooking && (
           <ExperienceReelsCarousel
-            reelUrls={
-              listing?.reelUrls ||
-              listing?.reels ||
-              (Array.isArray(listing?.socialMediaLinks) ? listing.socialMediaLinks : null) ||
-              (Array.isArray(reviews?.socialMediaLinks) ? reviews.socialMediaLinks : null) ||
-              (Array.isArray(reviews?.data?.socialMediaLinks) ? reviews.data.socialMediaLinks : null) ||
-              (Array.isArray(reviewSummary?.socialMediaLinks) ? reviewSummary.socialMediaLinks : null)
-            }
+            socialSources={[listing, reviews, reviewSummary]}
+            reelUrls={getInstagramReelUrls(listing, reviews, reviewSummary)}
             theme={theme}
             tokens={{ FG, BG, M, A, B, W }}
           />

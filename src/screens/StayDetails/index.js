@@ -1,3 +1,4 @@
+import { getInstagramReelUrls } from "../../utils/socialMedia";
 import React, { useEffect, useState, useMemo, createContext, useContext, useRef, useCallback } from "react";
 import ReactDOM from "react-dom";
 import { useLocation, useHistory, Link } from "react-router-dom";
@@ -2846,39 +2847,7 @@ const StayDetails = () => {
   const [unavailablePopupOpen, setUnavailablePopupOpen] = useState(false);
   const unavailableRedirectRef = useRef(false);
 
-  // Reels / Social media links from stay reviews or stay details
-  const stayReels = useMemo(() => {
-    const candidates = [
-      reviews?.socialMediaLinks,
-      reviews?.social_media_links,
-      reviews?.data?.socialMediaLinks,
-      reviews?.data?.social_media_links,
-      stay?.socialMediaLinks,
-      stay?.social_media_links,
-      stay?.data?.socialMediaLinks,
-      stay?.data?.social_media_links,
-      stay?.reelUrls,
-      stay?.reels,
-    ];
-
-    const allItems = [];
-    candidates.forEach((cand) => {
-      if (!cand) return;
-      if (Array.isArray(cand)) {
-        allItems.push(...cand);
-      } else if (typeof cand === "string" && cand.trim()) {
-        try {
-          const parsed = JSON.parse(cand);
-          if (Array.isArray(parsed)) allItems.push(...parsed);
-          else allItems.push(cand);
-        } catch (_) {
-          cand.split(",").forEach((s) => allItems.push(s.trim()));
-        }
-      }
-    });
-
-    return allItems;
-  }, [reviews, stay]);
+  const stayReels = useMemo(() => getInstagramReelUrls(stay, reviews), [reviews, stay]);
 
   // Dynamic browser tab title
   useDocumentTitle(stay?.propertyName || stay?.title, "Stays");
@@ -3451,9 +3420,9 @@ const StayDetails = () => {
                           }}
                         >
                           {/* Left side: Image */}
-                          <div style={{ width: isMobile ? "64px" : "160px", margin: isMobile ? "16px 0 16px 16px" : 0, borderRadius: isMobile ? "8px" : 0, flexShrink: 0, overflow: "hidden", background: W, position: "relative" }}>
+                          <div style={{ width: isMobile ? "64px" : "160px", minHeight: isMobile ? "64px" : "160px", alignSelf: "stretch", margin: isMobile ? "16px 0 16px 16px" : 0, borderRadius: isMobile ? "8px" : 0, flexShrink: 0, overflow: "hidden", background: W, position: "relative" }}>
                             {addonImages.length ? (
-                              <div style={{ display: "flex", width: "100%", height: "100%", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
+                              <div style={{ display: "flex", position: "absolute", inset: 0, overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}>
                                 {addonImages.map((imageUrl, imageIndex) => (
                                   <img
                                     key={`${imageUrl}-${imageIndex}`}
@@ -3666,6 +3635,7 @@ const StayDetails = () => {
       />
 
       <ExperienceReelsCarousel
+        socialSources={[stay, reviews]}
         reelUrls={stayReels}
         title="Stay Reels"
         subtitle="Watch real moments & highlights from this stay"
