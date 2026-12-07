@@ -2637,10 +2637,38 @@ const collectStayCardPrices = (payload) => {
   return prices;
 };
 
-/**
- * Loads the rating summary and starting nightly rate used by Stay cards.
- * Values come only from public backend endpoints; no display fallback is invented.
- */
+export const getStayCardPrice = async (stay = {}) => {
+  const existingPrices = collectStayCardPrices(stay);
+  if (existingPrices.length > 0) return Math.min(...existingPrices);
+
+  const stayId = stay?.stayId ?? stay?.stay_id ?? stay?.id ?? stay?._id;
+  if (stayId == null || stayId === "") return null;
+
+  const stayType = String(
+    stay?.bookingScope || stay?.inventoryScope || stay?.propertyType || stay?.stayType || ""
+  ).toLowerCase();
+  const isHostel = stayType.includes("hostel") || Boolean(stay?.isHostel);
+
+  try {
+    const pricePayload = isHostel
+      ? await getStayHostelRoomPrices(stayId)
+      : await getStayHotelRoomPrices(stayId);
+    const prices = collectStayCardPrices(pricePayload);
+    if (prices.length > 0) return Math.min(...prices);
+  } catch (error) {
+    // Property-based stays can legitimately omit the room-price endpoint.
+  }
+
+  try {
+    const detailPayload = await getStayDetails(stayId);
+    const detailPrices = collectStayCardPrices(detailPayload);
+    return detailPrices.length > 0 ? Math.min(...detailPrices) : null;
+  } catch (error) {
+    return null;
+  }
+};
+
+/** Loads the rating summary and starting nightly rate used by Stay cards. */
 export const getStayCardMetadata = async (stay = {}) => {
   const stayId = stay?.stayId ?? stay?.stay_id ?? stay?.id ?? stay?._id;
   if (stayId == null || stayId === "") return {};
@@ -2657,47 +2685,20 @@ export const getStayCardMetadata = async (stay = {}) => {
   const existingReviewCount = Number(
     stay?.totalReviews ?? stay?.ratingSummary?.totalReviews ?? stay?.reviewCount ?? 0
   );
-  const existingPrices = collectStayCardPrices(stay);
-  const existingStartingPrice = existingPrices.length > 0 ? Math.min(...existingPrices) : null;
-
   const reviewRequest = existingRating !== null && existingReviewCount > 0
     ? Promise.resolve({ averageRating: existingRating, totalReviews: existingReviewCount })
     : getStayReviews(stayId).then(getStayCardReviewSummary);
 
-  const priceRequest = existingStartingPrice !== null
-    ? Promise.resolve(existingStartingPrice)
-    : (async () => {
-        const stayType = String(
-          stay?.bookingScope || stay?.inventoryScope || stay?.propertyType || stay?.stayType || ""
-        ).toLowerCase();
-        const isHostel = stayType.includes("hostel") || Boolean(stay?.isHostel);
-
-        try {
-          const pricePayload = isHostel
-            ? await getStayHostelRoomPrices(stayId)
-            : await getStayHotelRoomPrices(stayId);
-          const prices = collectStayCardPrices(pricePayload);
-          if (prices.length > 0) return Math.min(...prices);
-        } catch (error) {
-          // Property-based stays can legitimately omit the room-price endpoint.
-        }
-
-        try {
-          const detailPayload = await getStayDetails(stayId);
-          const detailPrices = collectStayCardPrices(detailPayload);
-          return detailPrices.length > 0 ? Math.min(...detailPrices) : null;
-        } catch (error) {
-          return null;
-        }
-      })();
-
-  const [reviewResult, priceResult] = await Promise.allSettled([reviewRequest, priceRequest]);
+  const [reviewResult, priceResult] = await Promise.allSettled([
+    reviewRequest,
+    getStayCardPrice(stay),
+  ]);
   const reviewMetadata = reviewResult.status === "fulfilled"
     ? reviewResult.value
     : { averageRating: existingRating || 0, totalReviews: Math.max(0, existingReviewCount || 0) };
   const startingPrice = priceResult.status === "fulfilled"
     ? priceResult.value
-    : existingStartingPrice;
+    : null;
 
   const resolvedAverageRating =
     toPositiveStayCardNumber(reviewMetadata.averageRating) || existingRating || 0;

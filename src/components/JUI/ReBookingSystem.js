@@ -319,12 +319,11 @@ const getTicketTotalTickets = (ticket) => (
   asNumber(ticket?.total_ticket)
 );
 
-const getTicketMaxPerBooking = (ticket) => (
-  asNumber(ticket?.maxPerBooking) ??
-  asNumber(ticket?.max_per_booking) ??
-  asNumber(ticket?.maxTicketsPerBooking) ??
-  asNumber(ticket?.max_tickets_per_booking)
-);
+const getTicketMaxPerBooking = (ticket) =>
+  [ticket?.maxPerBooking, ticket?.max_per_booking, ticket?.maxTicketsPerBooking, ticket?.max_tickets_per_booking]
+    .filter((value) => value != null && value !== "")
+    .map(asNumber)
+    .find((value) => value != null);
 
 const getTicketAvailabilityTotal = (item) => (
   asNumber(item?.totalTickets) ??
@@ -1566,6 +1565,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
   // Sync external open state
   const externalOpenHandledRef = useRef(false);
   const lastCalculatedPayloadRef = useRef("");
+  const calculationVersionRef = useRef(0);
   const calculateDebounceTimerRef = useRef(null);
   const childrenDetailsRef = useRef(null);
   useEffect(() => {
@@ -3074,6 +3074,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
 
   useEffect(() => {
     if (!show) {
+      calculationVersionRef.current += 1;
       if (calculateDebounceTimerRef.current) clearTimeout(calculateDebounceTimerRef.current);
       lastCalculatedPayloadRef.current = "";
       setApiPayableAmount(null);
@@ -3083,6 +3084,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
 
     const adultCount = Number(guests?.adults || 0);
     if (adultCount <= 0) {
+      calculationVersionRef.current += 1;
       if (calculateDebounceTimerRef.current) clearTimeout(calculateDebounceTimerRef.current);
       lastCalculatedPayloadRef.current = "";
       setApiPayableAmount(null);
@@ -3102,7 +3104,10 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
 
     if (isEventBooking) {
       const eventId = Number(listing?.eventId ?? listing?.event_id ?? listing?.id ?? listing?.listingId);
-      if (!eventId) {
+      const resolvedSlotId = Number(selectedEventSlot?.eventSlotId ?? getSlotId(selectedEventSlot));
+      const ticketTypeId = getTicketId(selectedTicket);
+      if (!eventId || !startDate?.isValid() || !resolvedSlotId || !selectedTicketTypeId || !ticketTypeId) {
+        calculationVersionRef.current += 1;
         if (calculateDebounceTimerRef.current) clearTimeout(calculateDebounceTimerRef.current);
         lastCalculatedPayloadRef.current = "";
         setApiPayableAmount(null);
@@ -3110,9 +3115,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
         return;
       }
 
-      const resolvedSlotId = Number(selectedEventSlot?.eventSlotId ?? selectedEventSlot?.id ?? selectedEventSlot?.slotId ?? selectedEventSlotId) || null;
-      const rawDate = startDate || selectedDateKey;
-      const bookingDate = rawDate ? moment(rawDate).format("YYYY-MM-DD") : moment().format("YYYY-MM-DD");
+      const bookingDate = startDate.format("YYYY-MM-DD");
       const bookingTime = selectedEventSlot?.startTime || selectedEventSlot?.slotName || startTime || "";
       const adultCount = Number(guests?.adults || 0);
       const childCount = Number(guests?.children || 0);
@@ -3131,7 +3134,6 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
         childAges = [];
       }
 
-      const ticketTypeId = Number(selectedTicket?.id ?? selectedTicket?.ticketTypeId ?? selectedTicket?.typeId ?? selectedTicketTypeId) || 1;
       const ticketTypeName = selectedTicket?.ticketName || selectedTicket?.name || selectedTicket?.typeName || "General Admission";
       const quantity = numberOfGuests;
       const childQuantity = childCount;
@@ -3168,7 +3170,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
       payload = {
         booking: {
           eventId,
-          ...(resolvedSlotId ? { eventSlotId: resolvedSlotId } : {}),
+          eventSlotId: resolvedSlotId,
           bookingDate,
           ...(bookingTime ? { bookingTime } : {}),
           numberOfGuests,
@@ -3183,6 +3185,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
     } else {
       const listingId = Number(listing?.listingId || listing?.id || listing?.experienceId);
       if (!listingId) {
+        calculationVersionRef.current += 1;
         if (calculateDebounceTimerRef.current) clearTimeout(calculateDebounceTimerRef.current);
         lastCalculatedPayloadRef.current = "";
         setApiPayableAmount(null);
@@ -3227,6 +3230,8 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
 
     // Immediately cache the payloadKey so subsequent re-renders during the debounce delay do not loop
     lastCalculatedPayloadRef.current = payloadKey;
+    const calculationVersion = ++calculationVersionRef.current;
+    const isCurrentCalculation = () => isMountedRef.current && calculationVersionRef.current === calculationVersion;
     setApiPayableLoading(true);
 
     if (calculateDebounceTimerRef.current) {
@@ -3234,11 +3239,11 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
     }
 
     calculateDebounceTimerRef.current = setTimeout(() => {
-      if (!isMountedRef.current) return;
+      if (!isCurrentCalculation()) return;
 
       calculationFn(payload)
         .then((res) => {
-          if (!isMountedRef.current) return;
+          if (!isCurrentCalculation()) return;
           setCalculateError(null);
           const amount = res?.finalPayableAmount ?? res?.data?.finalPayableAmount ?? res?.amount ?? res?.total;
           if (amount != null && Number.isFinite(Number(amount))) {
@@ -3246,7 +3251,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
           }
         })
         .catch((err) => {
-          if (!isMountedRef.current) return;
+          if (!isCurrentCalculation()) return;
           console.warn("calculateTotal error:", err);
           const errData = err?.response?.data;
           const errMsg = errData?.error || errData?.message || (typeof errData === "string" ? errData : null);
@@ -3258,7 +3263,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
           }
         })
         .finally(() => {
-          if (isMountedRef.current) setApiPayableLoading(false);
+          if (isCurrentCalculation()) setApiPayableLoading(false);
         });
     }, 250);
   }, [

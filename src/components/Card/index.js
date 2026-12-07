@@ -6,6 +6,7 @@ import Icon from "../Icon";
 import { getListingSearchUrl } from "../../utils/staySearch";
 import Favorite from "../Favorite";
 import { isEventCardClosed } from "../../utils/eventCardStatus";
+import { getStayCardPrice } from "../../utils/api";
 
 export const getWishlistConfig = (item) => {
   if (item?.isCategoryCard || item?.isCategory) return null;
@@ -45,6 +46,7 @@ const Item = ({ className, item, row, car, hidePrice, hideWishlist }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [mobileStayPrice, setMobileStayPrice] = useState(null);
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
     window.addEventListener("resize", handleResize);
@@ -71,6 +73,34 @@ const Item = ({ className, item, row, car, hidePrice, hideWishlist }) => {
   const finalSrcSet = imageError ? defaultImage : (imageSrcSet !== defaultImage ? `${imageSrcSet} 2x` : defaultImage);
 
   const shouldHidePrice = hidePrice;
+  const rawListing = item.rawListing;
+  const stayId = isStayCard
+    ? rawListing?.stayId ?? rawListing?.stay_id ??
+      new URLSearchParams(item.url?.split("?")[1]).get("id") ?? wishlistConfig?.itemId
+    : null;
+  const listedPrice = item.hasPrice && item.cost;
+  const needsMobileStayPrice = isMobile && isStayCard && !shouldHidePrice && !listedPrice &&
+    !item.isCategoryCard && !item.isCategory;
+
+  useEffect(() => {
+    if (!needsMobileStayPrice) return;
+
+    let active = true;
+    getStayCardPrice({ ...rawListing, stayId }).then((price) => {
+      if (active) setMobileStayPrice({ stayId, price });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [needsMobileStayPrice, rawListing, stayId]);
+
+  const fallbackPrice = needsMobileStayPrice && mobileStayPrice && mobileStayPrice.stayId === stayId
+    ? mobileStayPrice.price
+    : null;
+  const displayPrice = listedPrice || (fallbackPrice > 0
+    ? `From ₹${fallbackPrice.toLocaleString("en-IN")} / night`
+    : null);
 
   const isClosedEvent = (() => {
     const raw = item?.rawListing || {};
@@ -88,7 +118,7 @@ const Item = ({ className, item, row, car, hidePrice, hideWishlist }) => {
   const canShowNewBadge = !location.pathname.includes('/listings') || isStayCard;
   const hasActualRating = Number(item.rating) > 0;
   const hasRatingOrBadge = !shouldHideRating && (hasActualRating || canShowNewBadge);
-  const hasPriceToDisplay = !shouldHidePrice && item.hasPrice && item.cost;
+  const hasPriceToDisplay = !shouldHidePrice && displayPrice;
   const showFoot = hasRatingOrBadge || hasPriceToDisplay;
 
   return (
@@ -215,7 +245,7 @@ const Item = ({ className, item, row, car, hidePrice, hideWishlist }) => {
                 <div className={styles.price}>
                   {item.priceOld && <div className={styles.old}>{item.priceOld}</div>}
                   <div className={styles.cost}>
-                    {item.cost}
+                    {displayPrice}
                   </div>
                 </div>
               )}

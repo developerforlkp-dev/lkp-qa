@@ -319,12 +319,11 @@ const getTicketTotalTickets = (ticket) => (
   asNumber(ticket?.total_ticket)
 );
 
-const getTicketMaxPerBooking = (ticket) => (
-  asNumber(ticket?.maxPerBooking) ??
-  asNumber(ticket?.max_per_booking) ??
-  asNumber(ticket?.maxTicketsPerBooking) ??
-  asNumber(ticket?.max_tickets_per_booking)
-);
+const getTicketMaxPerBooking = (ticket) =>
+  [ticket?.maxPerBooking, ticket?.max_per_booking, ticket?.maxTicketsPerBooking, ticket?.max_tickets_per_booking]
+    .filter((value) => value != null && value !== "")
+    .map(asNumber)
+    .find((value) => value != null);
 
 const getTicketAvailabilityTotal = (item) => (
   asNumber(item?.totalTickets) ??
@@ -2554,14 +2553,14 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
   }, [eventIdForAvailability, isEventBooking, show]);
 
   useEffect(() => {
-    if (isEventBooking) {
-      // For events, also reset selected slots when date changes
-      if (!pendingRestoreRef.current) {
-        setSelectedEventSlotIds([]);
-        setStartTime(null);
-      }
-      return;
-    }
+    if (!isEventBooking || pendingRestoreRef.current) return;
+
+    setSelectedEventSlotIds([]);
+    setStartTime(null);
+  }, [eventIdForAvailability, isEventBooking, selectedDateKey]);
+
+  useEffect(() => {
+    if (isEventBooking) return;
 
     if (!pendingRestoreRef.current) {
       setStartTime(null);
@@ -3270,7 +3269,10 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
 
     if (isEventBooking) {
       const eventId = Number(listing?.eventId ?? listing?.event_id ?? listing?.id ?? listing?.listingId);
-      if (!eventId) {
+      const resolvedSlotId = Number(selectedEventSlot?.eventSlotId ?? getSlotId(selectedEventSlot));
+      const ticketTypeId = getTicketId(selectedTicket);
+      // A displayed ticket option isn't a booking selection until the picker confirms it.
+      if (!eventId || !startDate?.isValid() || !resolvedSlotId || !selectedTicketTypeId || !ticketTypeId) {
         calculationVersionRef.current += 1;
         if (calculateDebounceTimerRef.current) clearTimeout(calculateDebounceTimerRef.current);
         lastCalculatedPayloadRef.current = "";
@@ -3279,9 +3281,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
         return;
       }
 
-      const resolvedSlotId = Number(selectedEventSlot?.eventSlotId ?? selectedEventSlot?.id ?? selectedEventSlot?.slotId ?? selectedEventSlotId) || null;
-      const rawDate = startDate || selectedDateKey;
-      const bookingDate = rawDate ? moment(rawDate).format("YYYY-MM-DD") : moment().format("YYYY-MM-DD");
+      const bookingDate = startDate.format("YYYY-MM-DD");
       const bookingTime = selectedEventSlot?.startTime || selectedEventSlot?.slotName || startTime || "";
       const adultCount = Number(guests?.adults || 0);
       const childCount = Number(guests?.children || 0);
@@ -3300,7 +3300,6 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
         childAges = [];
       }
 
-      const ticketTypeId = Number(selectedTicket?.id ?? selectedTicket?.ticketTypeId ?? selectedTicket?.typeId ?? selectedTicketTypeId) || 1;
       const ticketTypeName = selectedTicket?.ticketName || selectedTicket?.name || selectedTicket?.typeName || "General Admission";
       const quantity = numberOfGuests;
       const childQuantity = childCount;
@@ -3337,7 +3336,7 @@ export function BookingSystem({ listing, type = "experience", selectedAddOns = [
       payload = {
         booking: {
           eventId,
-          ...(resolvedSlotId ? { eventSlotId: resolvedSlotId } : {}),
+          eventSlotId: resolvedSlotId,
           bookingDate,
           ...(bookingTime ? { bookingTime } : {}),
           numberOfGuests,

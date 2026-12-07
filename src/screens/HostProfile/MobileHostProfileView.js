@@ -814,7 +814,7 @@ export default function MobileHostProfileView({
                               {priceFormatted}
                             </span>
                           </div>
-                        ) : (
+                        ) : !rawListing.isPriceLoading && (
                           <span style={{ fontSize: 10, color: M, fontWeight: 500 }}>
                             Explore
                           </span>

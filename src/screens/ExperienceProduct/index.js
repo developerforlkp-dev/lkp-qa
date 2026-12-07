@@ -33,6 +33,12 @@ import Page from "../../components/Page";
 import PhotoView from "../../components/PhotoView";
 import RelatedListingsStrip from "../../components/RelatedListingsStrip";
 import FullScreenImage from "../../components/FullScreenImage";
+import ItineraryDetailModal, {
+  getItineraryStepDescription,
+  getItineraryStepImage,
+  getItineraryStepTitle,
+  ItineraryStepTrigger,
+} from "../../components/ItineraryDetailModal";
 import { lockBodyScroll } from "../../utils/scrollLock";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import Favorite from "../../components/Favorite";
@@ -84,32 +90,7 @@ const preloadImage = (src) => {
   });
 };
 
-const getActivityImageUrl = (activity) => {
-  const firstImage = Array.isArray(activity?.images) ? activity.images[0] : null;
-  if (!firstImage) return null;
-
-  const rawUrl = typeof firstImage === "string"
-    ? firstImage
-    : firstImage.url || firstImage.fileUrl || firstImage.imageUrl;
-
-  return formatImageUrl(rawUrl);
-};
-
-const getActivityImages = (activity) => {
-  const imgs = Array.isArray(activity?.images) ? activity.images : [];
-  const urls = Array.isArray(activity?.imageUrls) ? activity.imageUrls : [];
-  let rawUrls = [];
-  if (imgs.length > 0) {
-    rawUrls = imgs.map(img => typeof img === "string" ? img : (img.url || img.fileUrl || img.imageUrl));
-  } else if (urls.length > 0) {
-    rawUrls = urls.map(url => typeof url === "string" ? url : (url.url || url.fileUrl || url.imageUrl));
-  }
-  if (rawUrls.length === 0) {
-    const single = getActivityImageUrl(activity);
-    return single ? [single] : [];
-  }
-  return rawUrls.map(u => formatImageUrl(u)).filter(Boolean);
-};
+const getActivityImageUrl = (activity) => getItineraryStepImage(activity, formatImageUrl);
 
 /* ─── KINETIC BACKGROUND ────────────────────────── */
 function ExperienceBg({ progress, src }) {
@@ -363,7 +344,6 @@ const ExperienceProduct = () => {
   const [reviews, setReviews] = useState([]);
   const [reviewSummary, setReviewSummary] = useState(null);
   const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [expandedActivities, setExpandedActivities] = useState({});
 
   // Normalize reviews data for consistent usage
   const normalizedReviews = useMemo(() => {
@@ -419,9 +399,7 @@ const ExperienceProduct = () => {
   const [loading, setLoading] = useState(true);
   const [photoVisible, setPhotoVisible] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
-  const [activityPhotoVisible, setActivityPhotoVisible] = useState(false);
-  const [activityPhotoIndex, setActivityPhotoIndex] = useState(0);
-  const [selectedActivityImages, setSelectedActivityImages] = useState([]);
+  const [itineraryStepIndex, setItineraryStepIndex] = useState(null);
   const [desktopReviewsModalOpen, setDesktopReviewsModalOpen] = useState(false);
   const [flowTab, setFlowTab] = useState("itinerary");
   const [narrativeExpanded, setNarrativeExpanded] = useState(false);
@@ -570,9 +548,8 @@ const ExperienceProduct = () => {
       setReviewsLoading(true);
       setEligibleBookings([]);
       setSelectedAddOns([]);
-      setExpandedActivities({});
       setPhotoVisible(false);
-      setActivityPhotoVisible(false);
+      setItineraryStepIndex(null);
     }
 
     const load = async () => {
@@ -873,6 +850,7 @@ const ExperienceProduct = () => {
   }
 
   const description = listing?.description || listing?.aboutListing || "";
+  const activities = listing?.keyActivities?.length ? listing.keyActivities : listing?.activities || [];
   const primaryCategoryId =
     listing?.primaryCategoryId ||
     listing?.primaryCategory?.id ||
@@ -1523,8 +1501,10 @@ const ExperienceProduct = () => {
 
                 {/* Activities List */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  {(listing?.keyActivities || []).map((it, i) => {
+                  {activities.map((it, i) => {
                     const activityImageUrl = getActivityImageUrl(it);
+                    const activityTitle = getItineraryStepTitle(it, i);
+                    const activityDescription = getItineraryStepDescription(it);
                     return (
                       <motion.div
                         key={i}
@@ -1541,44 +1521,32 @@ const ExperienceProduct = () => {
                           overflow: "hidden",
                           boxShadow: "0 10px 40px rgba(0, 0, 0, 0.04)",
                           border: `1px solid ${B}`,
-                          height: expandedActivities[i] ? "auto" : "180px",
-                          transition: "height 0.3s ease"
+                          minHeight: "180px"
                         }}
                       >
                         {activityImageUrl && (
-                          <div
+                          <ItineraryStepTrigger
+                            image
+                            key={activityImageUrl}
+                            className="activity-item-image"
                             style={{
                               width: "220px",
-                              alignSelf: "stretch",
+                              height: "auto",
                               flexShrink: 0,
-                              cursor: "pointer",
-                              position: "relative",
-                              overflow: "hidden"
+                              position: "relative"
                             }}
-                            onMouseOver={(e) => {
-                              const overlay = e.currentTarget.querySelector('.gallery-overlay');
-                              if (overlay) overlay.style.opacity = "1";
-                            }}
-                            onMouseOut={(e) => {
-                              const overlay = e.currentTarget.querySelector('.gallery-overlay');
-                              if (overlay) overlay.style.opacity = "0";
-                            }}
-                            onClick={() => {
-                              const imgs = getActivityImages(it);
-                              setSelectedActivityImages(imgs);
-                              setActivityPhotoIndex(0);
-                              setActivityPhotoVisible(true);
-                            }}
+                            aria-label={`View details for ${activityTitle}`}
+                            onClick={() => setItineraryStepIndex(i)}
                           >
                             <img
                               src={activityImageUrl}
-                              style={{ width: "100%", height: "100%", minHeight: "180px", objectFit: "cover", transition: "transform 0.3s ease" }}
-                              alt={it.name}
+                              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+                              alt=""
                               onError={(e) => {
-                                e.target.parentElement.style.display = 'none';
+                                e.currentTarget.parentElement.hidden = true;
                               }}
                             />
-                            <div
+                            <span
                               className="gallery-overlay"
                               style={{
                                 position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
@@ -1586,66 +1554,42 @@ const ExperienceProduct = () => {
                                 display: "flex", justifyContent: "center", alignItems: "center", pointerEvents: "none"
                               }}
                             >
-                              <div style={{ background: theme === "dark" ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.9)", padding: "8px 16px", borderRadius: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
+                              <span style={{ background: theme === "dark" ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.9)", padding: "8px 16px", borderRadius: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
                                 <Camera size={16} color={A} />
-                                <span style={{ color: A, fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>View Gallery</span>
-                              </div>
-                            </div>
-                          </div>
+                                <span style={{ color: A, fontSize: "12px", fontWeight: 700, textTransform: "uppercase" }}>View details</span>
+                              </span>
+                            </span>
+                          </ItineraryStepTrigger>
                         )}
 
-                        <div style={{ flex: 1, padding: "24px 32px", display: "flex", alignItems: "center", position: "relative" }}>
+                        <div className="activity-item-content" style={{ flex: 1, padding: "24px 32px", display: "flex", alignItems: "center", minWidth: 0 }}>
 
                           <div style={{ display: "flex", width: "100%", alignItems: "center" }}>
 
                             {/* Text Content */}
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ fontSize: "11px", fontWeight: 600, color: A, marginBottom: "8px", fontFamily: '"Inter", sans-serif', letterSpacing: "0.1em", textTransform: "uppercase", whiteSpace: "normal", wordWrap: "break-word" }}>
-                                {it.title || it.name || "Activity"}
+                                {activityTitle}
                               </div>
-                              {(it.description || it.pilot || it.briefDescription) && (
-                                <div>
-                                  <p style={{
-                                    color: M,
-                                    fontSize: 16,
-                                    lineHeight: "1.6",
-                                    margin: 0,
-                                    fontWeight: 400,
-                                    fontFamily: '"Inter", sans-serif',
-                                    maxWidth: "600px",
-                                    whiteSpace: "normal",
-                                    wordWrap: "break-word",
-                                    display: "-webkit-box",
-                                    WebkitLineClamp: expandedActivities[i] ? "none" : 2,
-                                    WebkitBoxOrient: "vertical",
-                                    overflow: "hidden",
-                                    transition: "all 0.3s ease"
-                                  }}>
-                                    {it.description || it.pilot || it.briefDescription}
-                                  </p>
-                                  {String(it.description || it.pilot || it.briefDescription).length > 180 && (
-                                    <button
-                                      onClick={() => setExpandedActivities(prev => ({ ...prev, [i]: !prev[i] }))}
-                                      style={{
-                                        background: "none",
-                                        border: "none",
-                                        padding: "8px 0 0 0",
-                                        color: A,
-                                        fontSize: "12px",
-                                        fontWeight: 700,
-                                        fontFamily: '"Inter", sans-serif',
-                                        cursor: "pointer",
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        textTransform: "uppercase",
-                                        letterSpacing: "0.05em",
-                                        outline: "none"
-                                      }}
-                                    >
-                                      {expandedActivities[i] ? "Read Less" : "Read More"} <span style={{ fontSize: "14px", marginLeft: "4px" }}>&rarr;</span>
-                                    </button>
-                                  )}
-                                </div>
+                              {activityDescription ? (
+                                <p style={{
+                                  color: M,
+                                  fontSize: 16,
+                                  lineHeight: "1.6",
+                                  margin: 0,
+                                  fontWeight: 400,
+                                  fontFamily: '"Inter", sans-serif',
+                                  maxWidth: "600px",
+                                  overflowWrap: "anywhere"
+                                }}>
+                                  <ItineraryStepTrigger onClick={() => setItineraryStepIndex(i)}>
+                                    <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                                      {activityDescription}
+                                    </span>
+                                  </ItineraryStepTrigger>
+                                </p>
+                              ) : (
+                                <ItineraryStepTrigger style={{ color: A }} onClick={() => setItineraryStepIndex(i)}>View details</ItineraryStepTrigger>
                               )}
                             </div>
                           </div>
@@ -1653,7 +1597,7 @@ const ExperienceProduct = () => {
                       </motion.div>
                     );
                   })}
-                  {(!listing?.keyActivities || listing.keyActivities.length === 0) && (
+                  {activities.length === 0 && (
                     <p style={{ color: M, fontSize: 14 }}>Itinerary details are being finalized for this experience.</p>
                   )}
                 </div>
@@ -2837,17 +2781,13 @@ const ExperienceProduct = () => {
           </motion.div>
         )}
       </AnimatePresence>
-      <AnimatePresence>
-        {activityPhotoVisible && (
-          <FullScreenImage
-            src={selectedActivityImages[activityPhotoIndex] || "/images/content/placeholder.jpg"}
-            items={selectedActivityImages.length > 0 ? selectedActivityImages : ["/images/content/placeholder.jpg"]}
-            currentIndex={activityPhotoIndex}
-            onNavigate={setActivityPhotoIndex}
-            onClose={() => setActivityPhotoVisible(false)}
-          />
-        )}
-      </AnimatePresence>
+      <ItineraryDetailModal
+        steps={activities}
+        selectedIndex={itineraryStepIndex}
+        getImage={getActivityImageUrl}
+        onSelect={setItineraryStepIndex}
+        onClose={() => setItineraryStepIndex(null)}
+      />
       <AnimatePresence>
         {desktopReviewsModalOpen && (
           <motion.div
@@ -2931,6 +2871,9 @@ const ExperienceProduct = () => {
           color: ${FG} !important;
           font-weight: 400 !important;
         }
+        .activity-item-image[hidden] { display: none; }
+        .activity-item-image:hover .gallery-overlay,
+        .activity-item-image:focus-visible .gallery-overlay { opacity: 1 !important; }
 
         .no-scrollbar::-webkit-scrollbar {
           display: none !important;
@@ -3039,55 +2982,11 @@ const ExperienceProduct = () => {
           .overview-card { padding: 20px 12px !important; }
           .overview-card p:first-of-type { font-size: 16px !important; }
           .details-inner { padding: 24px 16px !important; margin: 24px -16px !important; border-radius: 0 !important; border-left: none !important; border-right: none !important; }
-          .activity-item { gap: 12px !important; margin-bottom: 24px !important; }
-          .activity-item > div:first-child { 
-            width: 10px !important; 
-            height: 10px !important; 
-            margin-top: 8px !important; 
-            border-width: 2px !important;
-            display: block !important; 
-          }
-          .activity-item > div:last-child { 
-            flex-direction: row !important; 
-            gap: 16px !important; 
-            padding: 12px !important; 
-            border-radius: 16px !important;
-            background: #fff !important;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.04) !important;
-            border: 1px solid #eaeaea !important;
-            align-items: center !important;
-          }
-          .activity-item img { width: 100% !important; height: 100% !important; }
-          .activity-item > div:last-child > div:first-child { 
-            /* This targets either the image or the text wrapper if image is missing. But usually all have images or none. */
-            width: 64px !important; 
-            height: 64px !important; 
-            border-radius: 10px !important; 
-          }
-          .activity-item > div:last-child > div:last-child { 
-            gap: 2px !important; 
-          }
-          .activity-item > div:last-child > div:last-child > div:first-child { 
-            gap: 4px !important; 
-            flex-direction: column !important; 
-            align-items: flex-start !important; 
-          }
-          .activity-item > div:last-child > div:last-child > div:first-child > span:first-child { 
-            font-size: 10px !important; 
-          }
-          .activity-item > div:last-child > div:last-child > div:first-child > span:last-child { 
-            font-size: 14px !important; 
-            line-height: 1.2 !important; 
-          }
-          .activity-item > div:last-child > div:last-child > p { 
-            font-size: 12px !important; 
-            line-height: 1.4 !important; 
-            margin-top: 4px !important; 
-            display: -webkit-box !important;
-            -webkit-line-clamp: 2 !important;
-            -webkit-box-orient: vertical !important;
-            overflow: hidden !important;
-          }
+          .activity-item { min-height: 96px !important; }
+          .activity-item-image { width: 84px !important; }
+          .activity-item-image .gallery-overlay { display: none !important; }
+          .activity-item-content { padding: 12px 14px !important; }
+          .activity-item-content p { font-size: 13px !important; line-height: 1.4 !important; }
           .prep-grid { gap: 32px !important; }
           .prep-grid h3 { font-size: 1.8rem !important; margin-bottom: 20px !important; }
           .host-grid { gap: 32px !important; }

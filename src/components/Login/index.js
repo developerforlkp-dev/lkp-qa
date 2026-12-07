@@ -397,7 +397,11 @@ const Login = ({ onClose }) => {
       setActiveInput(0);
     } catch (err) {
       if (isMountedRef.current) {
-        setError(err.response?.data?.message || err.message || "Failed to send OTP. Please try again.");
+        if (err?.response?.status === 429) {
+          setError("Too many verification code requests for this number. Please wait a little while before requesting another code.");
+        } else {
+          setError(err?.response?.data?.message || "We couldn't send a verification code. Please try again.");
+        }
       }
     } finally {
       if (isMountedRef.current) {
@@ -595,7 +599,7 @@ const Login = ({ onClose }) => {
                 <Icon name="arrow-next" size="14" />
               </button>
             </div>
-            {error && <div className={styles.error}>{error}</div>}
+            {error && <div className={styles.error} role="alert">{error}</div>}
           </form>
 
           <div className={styles.termsNotice}>

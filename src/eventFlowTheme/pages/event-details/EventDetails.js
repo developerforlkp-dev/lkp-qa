@@ -1747,7 +1747,7 @@ function About({ event }) {
 
           {/* Stats Grid */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 24 }}>
-            {statsList.map((s, i) => (
+            {statsList.map((s) => (
               <div key={s.l} style={{ padding: 12, borderRadius: 16, border: `1px solid ${B}`, background: isDark ? "#111" : "#FAFAFA" }}>
                 <span style={{ fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: A, display: "block", marginBottom: 4, fontWeight: 700 }}>{s.l}</span>
                 <span style={{ fontSize: 16, fontWeight: 700, color: FG }}>
@@ -1772,6 +1772,11 @@ function About({ event }) {
                     </span>
                   ) : s.value}
                 </span>
+                {s.sub && (
+                  <span style={{ display: "block", marginTop: 4, fontSize: 11, lineHeight: 1.4, color: FG, opacity: 0.72 }}>
+                    {s.sub}
+                  </span>
+                )}
               </div>
             ))}
           </div>
@@ -4088,12 +4093,15 @@ function Tickets({ event }) {
 
 /* ─── MAIN ───────────────────────────────────────── */
 export default function EventDetails() {
-  const location = useLocation();
+  const { search } = useLocation();
+  const eventId = new URLSearchParams(search).get('id') || '3';
+
+  return <EventDetailsContent key={eventId} eventId={eventId} />;
+}
+
+function EventDetailsContent({ eventId }) {
   const heroRef = useRef(null);
-  const history = useHistory();
   const isMobile = useMobileView();
-  const queryParams = new URLSearchParams(location.search);
-  const eventId = queryParams.get('id') || '3';
   const { tokens: { BG, FG, A, W, B, M, AL }, theme } = useTheme();
 
   const [event, setEvent] = useState(null);

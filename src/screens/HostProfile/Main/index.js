@@ -9,10 +9,14 @@ import LoadingSkeleton from "../../../components/LoadingSkeleton";
 import {
   getHost,
   getHostContent,
+  getStayCardPrice,
 } from "../../../utils/api";
 import MobileHostProfileView from "../MobileHostProfileView";
 
-
+const getListedStayPrice = (stay) =>
+  [stay?.individualPrice, stay?.startingPrice, stay?.price]
+    .map(Number)
+    .find((price) => Number.isFinite(price) && price > 0);
 
 const Main = ({ hostId, onLoadingChange }) => {
   const [hostData, setHostData] = useState(null);
@@ -151,7 +155,25 @@ const Main = ({ hostId, onLoadingChange }) => {
               }),
         };
 
-        setTabListings(grouped);
+        const stays = grouped.stays.map((stay) => {
+          const price = getListedStayPrice(stay);
+          return price === undefined
+            ? { ...stay, isPriceLoading: true }
+            : { ...stay, individualPrice: price, isPriceLoading: false };
+        });
+        setTabListings({ ...grouped, stays });
+
+        stays.filter((stay) => stay.isPriceLoading).forEach(async (stay) => {
+          const stayId = stay.stayId ?? stay.stay_id ?? stay.itemId ?? stay.id ?? stay._id;
+          const price = await getStayCardPrice({ ...stay, stayId }).catch(() => null);
+          if (!mounted) return;
+
+          const pricedStay = { ...stay, individualPrice: price, isPriceLoading: false };
+          setTabListings((current) => ({
+            ...current,
+            stays: current.stays.map((item) => item === stay ? pricedStay : item),
+          }));
+        });
       } catch (err) {
         console.error("Failed to load host profile tab listings:", err);
       }

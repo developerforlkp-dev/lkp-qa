@@ -4597,10 +4597,10 @@ const ViewDetails = () => {
       >
         <div className={cn(styles.cancelModalContent, styles.cancelModalContentScrollable)}>
           <div className={styles.cancelModalHeader}>
-            <h2 className={styles.cancelModalTitle} style={{ fontSize: "28px", fontWeight: "600", color: "#141416", marginBottom: "12px" }}>
+            <h2 className={styles.cancelModalTitle} style={{ fontSize: "28px", fontWeight: "600", marginBottom: "12px" }}>
               Cancel Booking
             </h2>
-            <p className={styles.cancelModalDescription} style={{ fontSize: "14px", color: "#777E90", lineHeight: "1.5" }}>
+            <p className={styles.cancelModalDescription}>
               We're sorry to see you go. Please let us know<br />why you're cancelling this booking.
             </p>
           </div>
@@ -4617,40 +4617,16 @@ const ViewDetails = () => {
                       const reasonText = typeof reason === 'object' ? (reason.displayName || reason.reason || reason.name || JSON.stringify(reason)) : reason;
                       const isSelected = selectedReason === reasonText;
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={idx}
+                          className={styles.cancelReasonCard}
+                          aria-pressed={isSelected}
                           onClick={() => setSelectedReason(reasonText)}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            padding: "18px 20px",
-                            border: `1px solid ${isSelected ? "#0097B2" : "#E6E8EC"}`,
-                            borderRadius: "8px",
-                            cursor: "pointer",
-                            backgroundColor: isSelected ? "#F2FBFC" : "#FFFFFF",
-                            transition: "all 0.2s ease"
-                          }}
                         >
-                          <span style={{ fontSize: "15px", color: "#141416", fontWeight: isSelected ? "500" : "400" }}>
-                            {reasonText}
-                          </span>
-                          <div style={{
-                            width: "20px",
-                            height: "20px",
-                            borderRadius: "50%",
-                            border: `2px solid ${isSelected ? "#0097B2" : "#B1B5C3"}`,
-                            display: "flex",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            backgroundColor: "#FFFFFF",
-                            flexShrink: 0
-                          }}>
-                            {isSelected && (
-                              <div style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: "#0097B2" }} />
-                            )}
-                          </div>
-                        </div>
+                          <span>{reasonText}</span>
+                          <span className={styles.cancelReasonIndicator} aria-hidden="true" />
+                        </button>
                       );
                     })}
                 </div>
@@ -4738,7 +4714,7 @@ const ViewDetails = () => {
                   </div>
                 ))}
                 <div className={styles.confirmCancelSummaryRow}>
-                  <span className={styles.confirmCancelSummaryLabel} style={{ fontWeight: 600, color: "#141416" }}>
+                  <span className={styles.confirmCancelSummaryLabel}>
                     Important
                   </span>
                   <span className={styles.confirmCancelSummaryValue} style={{ color: "#0097B2", fontWeight: 500 }}>

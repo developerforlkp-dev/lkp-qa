@@ -22,6 +22,12 @@ import DetailPageNavPortal from "../../components/DetailPageNavPortal";
 import Favorite from "../../components/Favorite";
 import Icon from "../../components/Icon";
 import FullScreenImage from "../../components/FullScreenImage";
+import ItineraryDetailModal, {
+  getItineraryStepDescription,
+  getItineraryStepImage,
+  getItineraryStepTitle,
+  ItineraryStepTrigger,
+} from "../../components/ItineraryDetailModal";
 import JournalSpreadCarousel from "../../components/JournalSpreadCarousel";
 import CuratedContent from "../../components/CuratedContent";
 import topographyBg from "./misty-blue-mountain-topography.webp";
@@ -57,36 +63,14 @@ function useWindowSize() {
 
 const formatImageUrlGlobal = (url) => {
   if (!url) return null;
-  if (url.startsWith("http")) return url;
+  if (url.startsWith("http") || url.startsWith("/") || url.startsWith("data:")) return url;
   const [pathPart, queryPart] = url.split("?");
   const normalizedPath = String(pathPart).replaceAll("%2F", "/").replace(/\\/g, "/");
   const encodedPath = encodeURI(normalizedPath);
   return `https://lkpleadstoragedev.blob.core.windows.net/lead-documents/${encodedPath}${queryPart ? `?${queryPart}` : ""}`;
 };
 
-const getItineraryImageUrl = (activity) => {
-  const firstImage = Array.isArray(activity?.images) ? activity.images[0] : null;
-  if (!firstImage) return null;
-  const rawUrl = typeof firstImage === "string" ? firstImage : firstImage.url || firstImage.fileUrl || firstImage.imageUrl;
-  if (!rawUrl) return null;
-  return formatImageUrlGlobal(rawUrl);
-};
-
-const getItineraryImages = (activity) => {
-  const imgs = Array.isArray(activity?.images) ? activity.images : [];
-  const urls = Array.isArray(activity?.imageUrls) ? activity.imageUrls : [];
-  let rawUrls = [];
-  if (imgs.length > 0) {
-    rawUrls = imgs.map(img => typeof img === "string" ? img : (img.url || img.fileUrl || img.imageUrl));
-  } else if (urls.length > 0) {
-    rawUrls = urls.map(url => typeof url === "string" ? url : (url.url || url.fileUrl || url.imageUrl));
-  }
-  if (rawUrls.length === 0) {
-    const single = getItineraryImageUrl(activity);
-    return single ? [single] : [];
-  }
-  return rawUrls.map(u => formatImageUrlGlobal(u)).filter(Boolean);
-};
+const getItineraryImageUrl = (activity) => getItineraryStepImage(activity, formatImageUrlGlobal);
 
 /* ─── TOKENS & THEME ─────────── */
 const THEMES = {
@@ -1391,13 +1375,21 @@ function Logistics({ place, hostData }) {
   );
 }
 
-const StepCard = ({ s, i, A, W, B, FG, M, getItineraryImageUrl, getItineraryImages, setSelectedImages, setPhotoIndex, setPhotoVisible, isHero }) => {
-  const [expanded, setExpanded] = useState(false);
-  const text = s.desc || s.description || s.briefDescription || "";
+const StepCard = ({ s, i, A, W, B, FG, M, onOpen, isHero }) => {
+  const text = s.desc || s.briefDescription || getItineraryStepDescription(s);
   const charLimit = isHero ? 200 : 100;
   const isLong = text.length > charLimit;
-  const displayText = expanded ? text : (isLong ? text.slice(0, charLimit) + "..." : text);
+  const displayText = isLong ? text.slice(0, charLimit) + "..." : text;
   const imgUrl = getItineraryImageUrl(s);
+  const openDetails = () => onOpen(i);
+  const title = getItineraryStepTitle(s, i);
+  const imageLabel = `View details for ${title}`;
+  const descriptionTrigger = (
+    <ItineraryStepTrigger onClick={openDetails}>
+      {displayText || "View details"}
+      {isLong && <span style={{ color: A, fontWeight: 600, marginLeft: 6 }}>Read More</span>}
+    </ItineraryStepTrigger>
+  );
 
   if (isHero) {
     return (
@@ -1418,22 +1410,19 @@ const StepCard = ({ s, i, A, W, B, FG, M, getItineraryImageUrl, getItineraryImag
         >
           {/* Hero image left/top */}
           {imgUrl && (
-            <div
+            <ItineraryStepTrigger
+              image
               className="itinerary-image-wrapper"
               style={{ flex: (typeof window !== 'undefined' && window.innerWidth <= 768) ? "none" : "0 0 50%", height: (typeof window !== 'undefined' && window.innerWidth <= 768) ? 220 : "auto", position: "relative", cursor: "pointer", overflow: "hidden" }}
-              onClick={() => {
-                const imgs = getItineraryImages(s);
-                setSelectedImages(imgs);
-                setPhotoIndex(0);
-                setPhotoVisible(true);
-              }}
+              aria-label={imageLabel}
+              onClick={openDetails}
             >
-              <img className="itinerary-img" src={imgUrl} alt={s.title || s.name} style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }} />
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, transparent 60%, rgba(0,0,0,0.03))" }} />
-              <div className="gallery-pill" style={{ position: "absolute", bottom: 16, right: 16, background: "rgba(0,0,0,0.55)", padding: "6px 12px", borderRadius: 10, color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", gap: 6, backdropFilter: "blur(12px)", opacity: 0, transition: "opacity 0.3s ease" }}>
-                <Camera size={13} /> GALLERY
-              </div>
-            </div>
+              <img className="itinerary-img" src={imgUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }} />
+              <span style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, transparent 60%, rgba(0,0,0,0.03))" }} />
+              <span className="gallery-pill" style={{ position: "absolute", bottom: 16, right: 16, background: "rgba(0,0,0,0.55)", padding: "6px 12px", borderRadius: 10, color: "#fff", fontSize: 11, fontWeight: 700, backdropFilter: "blur(12px)", opacity: 0, transition: "opacity 0.3s ease" }}>
+                VIEW DETAILS
+              </span>
+            </ItineraryStepTrigger>
           )}
           <div style={{ flex: 1, padding: "28px 24px", display: "flex", flexDirection: "column", justifyContent: "center", position: "relative" }}>
             <span style={{ position: "absolute", top: -10, right: 16, fontSize: "6rem", fontWeight: 900, color: A, opacity: 0.04, pointerEvents: "none", lineHeight: 1, fontFamily: '"Cormorant Garamond", "Playfair Display", serif' }}>{i + 1}</span>
@@ -1441,14 +1430,9 @@ const StepCard = ({ s, i, A, W, B, FG, M, getItineraryImageUrl, getItineraryImag
               <div style={{ width: 24, height: 24, borderRadius: "50%", background: A, color: W, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800 }}>{i + 1}</div>
               <span style={{ fontSize: 9, letterSpacing: "0.2em", textTransform: "uppercase", color: A, fontWeight: 700 }}>{i === 0 ? "Start Here" : `Step ${i + 1}`}</span>
             </div>
-            <h3 style={{ fontSize: "clamp(1.3rem, 1.8vw, 1.6rem)", fontWeight: 700, color: FG, marginBottom: 12, lineHeight: 1.2, fontFamily: '"Cormorant Garamond", "Playfair Display", serif', letterSpacing: "-0.01em" }}>{s.title || s.name}</h3>
+            <h3 style={{ fontSize: "clamp(1.3rem, 1.8vw, 1.6rem)", fontWeight: 700, color: FG, marginBottom: 12, lineHeight: 1.2, fontFamily: '"Cormorant Garamond", "Playfair Display", serif', letterSpacing: "-0.01em" }}>{title}</h3>
             <p style={{ fontSize: 13, color: M, lineHeight: 1.6, margin: 0, whiteSpace: "pre-line" }}>
-              {displayText}
-              {isLong && (
-                <span onClick={() => setExpanded(!expanded)} style={{ color: A, cursor: "pointer", fontWeight: 600, marginLeft: 8 }}>
-                  {expanded ? "Read Less" : "Read More"}
-                </span>
-              )}
+              {descriptionTrigger}
             </p>
           </div>
         </motion.div>
@@ -1481,22 +1465,19 @@ const StepCard = ({ s, i, A, W, B, FG, M, getItineraryImageUrl, getItineraryImag
           </div>
           {/* Image */}
           {imgUrl && (
-            <div
+            <ItineraryStepTrigger
+              image
               className="itinerary-image-wrapper"
               style={{ height: 180, overflow: "hidden", cursor: "pointer", position: "relative", flexShrink: 0 }}
-              onClick={() => {
-                const imgs = getItineraryImages(s);
-                setSelectedImages(imgs);
-                setPhotoIndex(0);
-                setPhotoVisible(true);
-              }}
+              aria-label={imageLabel}
+              onClick={openDetails}
             >
-              <img className="itinerary-img" src={imgUrl} alt={s.title || s.name} style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.4s ease" }} />
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.04))" }} />
-              <div className="gallery-pill" style={{ position: "absolute", bottom: 10, right: 10, background: "rgba(0,0,0,0.55)", padding: "4px 8px", borderRadius: 8, color: "#fff", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", gap: 5, backdropFilter: "blur(10px)", opacity: 0, transition: "opacity 0.3s ease" }}>
-                <Camera size={11} /> GALLERY
-              </div>
-            </div>
+              <img className="itinerary-img" src={imgUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.4s ease" }} />
+              <span style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.04))" }} />
+              <span className="gallery-pill" style={{ position: "absolute", bottom: 10, right: 10, background: "rgba(0,0,0,0.55)", padding: "4px 8px", borderRadius: 8, color: "#fff", fontSize: 10, fontWeight: 700, backdropFilter: "blur(10px)", opacity: 0, transition: "opacity 0.3s ease" }}>
+                VIEW DETAILS
+              </span>
+            </ItineraryStepTrigger>
           )}
           {/* Content */}
           <div style={{ padding: imgUrl ? "20px 24px 28px" : "52px 24px 28px", display: "flex", flexDirection: "column", flexGrow: 1 }}>
@@ -1504,14 +1485,9 @@ const StepCard = ({ s, i, A, W, B, FG, M, getItineraryImageUrl, getItineraryImag
               <div style={{ width: 6, height: 6, borderRadius: "50%", background: A }} />
               <p style={{ fontSize: 9, letterSpacing: "0.25em", textTransform: "uppercase", color: A, fontWeight: 700, margin: 0 }}>Step {i + 1}</p>
             </div>
-            <h4 className="font-display" style={{ fontSize: "clamp(1.1rem, 1.8vw, 1.4rem)", fontWeight: 700, color: FG, marginBottom: 12, lineHeight: 1.25 }}>{s.title || s.name}</h4>
+            <h4 className="font-display" style={{ fontSize: "clamp(1.1rem, 1.8vw, 1.4rem)", fontWeight: 700, color: FG, marginBottom: 12, lineHeight: 1.25 }}>{title}</h4>
             <p style={{ fontSize: 13, color: M, lineHeight: 1.8, margin: 0, flexGrow: 1, whiteSpace: "pre-line" }}>
-              {displayText}
-              {isLong && (
-                <span onClick={() => setExpanded(!expanded)} style={{ color: A, cursor: "pointer", fontWeight: 600, marginLeft: 6, fontSize: 12 }}>
-                  {expanded ? "Read Less" : "Read More"}
-                </span>
-              )}
+              {descriptionTrigger}
             </p>
           </div>
         </motion.div>
@@ -1520,15 +1496,22 @@ const StepCard = ({ s, i, A, W, B, FG, M, getItineraryImageUrl, getItineraryImag
   );
 };
 
-function Itinerary({ place }) {
-  const { tokens: { A, B, BG, FG, M, W, S } } = useTheme();
-  const { isMobile } = useWindowSize();
-  const [photoVisible, setPhotoVisible] = useState(false);
-  const [selectedImages, setSelectedImages] = useState([]);
-  const [photoIndex, setPhotoIndex] = useState(0);
-  const [activeIndex, setActiveIndex] = useState(0);
+function ViewItineraryButton({ onOpen }) {
+  const { tokens: { A, B, W } } = useTheme();
+  return (
+    <ItineraryStepTrigger
+      onClick={() => onOpen(0)}
+      style={{ padding: "10px 16px", border: `1px solid ${B}`, borderRadius: 24, background: W, color: A, fontSize: 13, fontWeight: 700 }}
+    >
+      View itinerary
+    </ItineraryStepTrigger>
+  );
+}
 
-  const steps = place?.itinerary || [];
+function Itinerary({ steps, onOpen }) {
+  const { tokens: { A, B, BG, FG, M, W } } = useTheme();
+  const { isMobile } = useWindowSize();
+  const [activeIndex, setActiveIndex] = useState(0);
   
   const cardsToShow = isMobile ? 1 : Math.min(3, steps.length);
   const maxIndex = Math.max(0, steps.length - cardsToShow);
@@ -1551,17 +1534,19 @@ function Itinerary({ place }) {
             <h3 style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: 700, color: FG, lineHeight: 1.1, margin: "0 0 8px 0", fontFamily: '"Cormorant Garamond", "Playfair Display", serif', letterSpacing: "-0.02em" }}>Curated Experience Plan</h3>
             <p style={{ fontSize: 14, color: M, margin: 0, maxWidth: 520 }}>{steps.length} carefully crafted steps to make the most of your visit</p>
           </div>
-          {/* Nav Buttons */}
-          {steps.length > cardsToShow && (
-            <div style={{ display: "flex", gap: 12 }}>
-              <button onClick={handlePrev} disabled={activeIndex === 0} style={{ width: 44, height: 44, borderRadius: "50%", border: `1px solid ${B}`, background: W, display: "flex", alignItems: "center", justifyContent: "center", cursor: activeIndex === 0 ? "default" : "pointer", color: FG, opacity: activeIndex === 0 ? 0.3 : 1, transition: "all 0.3s ease" }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
-              </button>
-              <button onClick={handleNext} disabled={activeIndex >= maxIndex} style={{ width: 44, height: 44, borderRadius: "50%", border: `1px solid ${B}`, background: W, display: "flex", alignItems: "center", justifyContent: "center", cursor: activeIndex >= maxIndex ? "default" : "pointer", color: FG, opacity: activeIndex >= maxIndex ? 0.3 : 1, transition: "all 0.3s ease" }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
-              </button>
-            </div>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <ViewItineraryButton onOpen={onOpen} />
+            {steps.length > cardsToShow && (
+              <div style={{ display: "flex", gap: 12 }}>
+                <button type="button" aria-label="Previous itinerary cards" onClick={handlePrev} disabled={activeIndex === 0} style={{ width: 44, height: 44, borderRadius: "50%", border: `1px solid ${B}`, background: W, display: "flex", alignItems: "center", justifyContent: "center", cursor: activeIndex === 0 ? "default" : "pointer", color: FG, opacity: activeIndex === 0 ? 0.3 : 1, transition: "all 0.3s ease" }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+                <button type="button" aria-label="Next itinerary cards" onClick={handleNext} disabled={activeIndex >= maxIndex} style={{ width: 44, height: 44, borderRadius: "50%", border: `1px solid ${B}`, background: W, display: "flex", alignItems: "center", justifyContent: "center", cursor: activeIndex >= maxIndex ? "default" : "pointer", color: FG, opacity: activeIndex >= maxIndex ? 0.3 : 1, transition: "all 0.3s ease" }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div style={{ position: "relative", padding: "12px 4px", margin: "-12px -4px" }}>
@@ -1573,11 +1558,7 @@ function Itinerary({ place }) {
                 <div key={idx} style={{ flex: 1, minWidth: 0, display: "flex" }}>
                   <StepCard
                     s={steps[actualIdx]} i={actualIdx} A={A} W={W} B={B} FG={FG} M={M}
-                    getItineraryImageUrl={getItineraryImageUrl}
-                    getItineraryImages={getItineraryImages}
-                    setSelectedImages={setSelectedImages}
-                    setPhotoIndex={setPhotoIndex}
-                    setPhotoVisible={setPhotoVisible}
+                    onOpen={onOpen}
                     isHero={false}
                   />
                 </div>
@@ -1606,17 +1587,6 @@ function Itinerary({ place }) {
           )}
         </div>
       </div>
-      <AnimatePresence>
-        {photoVisible && (
-          <FullScreenImage
-            src={selectedImages[photoIndex] || "/images/content/placeholder.jpg"}
-            items={selectedImages.length > 0 ? selectedImages : ["/images/content/placeholder.jpg"]}
-            currentIndex={photoIndex}
-            onNavigate={setPhotoIndex}
-            onClose={() => setPhotoVisible(false)}
-          />
-        )}
-      </AnimatePresence>
     </section>
   );
 }
@@ -1791,6 +1761,7 @@ function VisitorInformation({ place }) {
   }, [place?.ticketCategories]);
 
   const hasTicketCategories = ticketCategories.length > 0;
+  const singleTicketGuestCount = ticketCategories.length === 1 ? Number(ticketCategories[0]?.guestCount) : 0;
   const isFreeEntry = place?.entryType && String(place.entryType).toLowerCase() === "free";
   const entryFeeDisplay = isFreeEntry 
     ? "Free" 
@@ -1966,9 +1937,15 @@ function VisitorInformation({ place }) {
                           {cat?.name || "General"} · ₹{parseFloat(cat?.price) || cat?.price}
                         </span>
                       ))}
-                      {ticketCategories.length > 2 && (
+                      {singleTicketGuestCount > 0 && (
+                        <span style={{ flexBasis: "100%", fontSize: 11, color: M }}>
+                          Includes up to {singleTicketGuestCount} {singleTicketGuestCount === 1 ? "guest" : "guests"}
+                        </span>
+                      )}
+                      {ticketCategories.length >= 2 && (
                         <button
                           type="button"
+                          aria-haspopup="dialog"
                           onClick={() => setShowAllTickets(true)}
                           style={{
                             padding: "2px 8px",
@@ -1991,7 +1968,7 @@ function VisitorInformation({ place }) {
                           onMouseOver={e => { e.currentTarget.style.transform = "scale(1.05)"; e.currentTarget.style.boxShadow = "0 4px 8px rgba(0,0,0,0.15)"; }}
                           onMouseOut={e => { e.currentTarget.style.transform = "scale(1)"; e.currentTarget.style.boxShadow = "0 2px 4px rgba(0,0,0,0.1)"; }}
                         >
-                          +{ticketCategories.length - 2} More
+                          {ticketCategories.length === 2 ? "View Details" : `+${ticketCategories.length - 2} More`}
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9" /></svg>
                         </button>
                       )}
@@ -3665,13 +3642,8 @@ function MobileGallery({ galleryItems }) {
   );
 }
 
-function MobileItinerary({ place }) {
-  const { tokens: { A, B, FG, M, W, S } } = useTheme();
-  const [photoVisible, setPhotoVisible] = useState(false);
-  const [selectedImages, setSelectedImages] = useState([]);
-  const [photoIndex, setPhotoIndex] = useState(0);
-
-  const steps = place?.itinerary || [];
+function MobileItinerary({ steps, onOpen }) {
+  const { tokens: { A, B, M, W, S } } = useTheme();
   if (steps.length === 0) return null;
 
   return (
@@ -3679,9 +3651,12 @@ function MobileItinerary({ place }) {
       <p style={{ fontSize: 10, letterSpacing: "0.25em", textTransform: "uppercase", color: A, fontWeight: 800, marginBottom: 6 }}>
         HIGHLIGHTS & ITINERARY
       </p>
-      <h3 className="font-display" style={{ fontSize: 24, fontWeight: 700, marginBottom: 24 }}>
-        Curated Experience Plan
-      </h3>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 24 }}>
+        <h3 className="font-display" style={{ fontSize: 24, fontWeight: 700 }}>
+          Curated Experience Plan
+        </h3>
+        <ViewItineraryButton onOpen={onOpen} />
+      </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 24, position: "relative" }}>
         {/* Vertical Line */}
@@ -3727,38 +3702,30 @@ function MobileItinerary({ place }) {
               overflow: "hidden"
             }}>
               {getItineraryImageUrl(s) && (
-                <div 
-                  style={{ margin: "-16px -14px 16px -14px", height: 160, overflow: "hidden", cursor: "pointer", position: "relative" }}
-                  onClick={() => {
-                    const imgs = getItineraryImages(s);
-                    setSelectedImages(imgs);
-                    setPhotoIndex(0);
-                    setPhotoVisible(true);
-                  }}
+                <ItineraryStepTrigger
+                  image
+                  style={{ margin: "-16px -14px 16px -14px", width: "calc(100% + 28px)", maxWidth: "none", height: 160, position: "relative" }}
+                  aria-label={`View details for ${getItineraryStepTitle(s, i)}`}
+                  onClick={() => onOpen(i)}
                 >
-                  <img src={getItineraryImageUrl(s)} alt={s.title || s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  <div style={{ position: "absolute", bottom: 8, right: 8, background: "rgba(0,0,0,0.6)", padding: "4px 8px", borderRadius: 8, color: "#fff", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", gap: 6, backdropFilter: "blur(10px)" }}>
-                    <Camera size={12} /> GALLERY
-                  </div>
-                </div>
+                  <img src={getItineraryImageUrl(s)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <span style={{ position: "absolute", bottom: 8, right: 8, background: "rgba(0,0,0,0.6)", padding: "4px 8px", borderRadius: 8, color: "#fff", fontSize: 10, fontWeight: 700, backdropFilter: "blur(10px)" }}>
+                    VIEW DETAILS
+                  </span>
+                </ItineraryStepTrigger>
               )}
-              <div style={{ fontSize: 14, fontWeight: 700, color: A, marginBottom: 6, margin: "0 0 6px 0", fontFamily: '"Inter", sans-serif' }}>{s.title || s.name}</div>
-              <p style={{ fontSize: 11, color: M, lineHeight: 1.6, margin: 0 }}>{s.desc || s.description || s.briefDescription}</p>
+              <div style={{ fontSize: 14, fontWeight: 700, color: A, margin: "0 0 6px", fontFamily: '"Inter", sans-serif' }}>{getItineraryStepTitle(s, i)}</div>
+              <p style={{ fontSize: 11, color: M, lineHeight: 1.6, margin: 0 }}>
+                <ItineraryStepTrigger onClick={() => onOpen(i)}>
+                  <span style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    {s.desc || s.briefDescription || getItineraryStepDescription(s) || "View details"}
+                  </span>
+                </ItineraryStepTrigger>
+              </p>
             </div>
           </div>
         ))}
       </div>
-      <AnimatePresence>
-        {photoVisible && (
-          <FullScreenImage
-            src={selectedImages[photoIndex] || "/images/content/placeholder.jpg"}
-            items={selectedImages.length > 0 ? selectedImages : ["/images/content/placeholder.jpg"]}
-            currentIndex={photoIndex}
-            onNavigate={setPhotoIndex}
-            onClose={() => setPhotoVisible(false)}
-          />
-        )}
-      </AnimatePresence>
     </section>
   );
 }
@@ -4231,7 +4198,9 @@ function MobilePlaceDetails({
   primaryCategoryId,
   currentListingId,
   unavailablePopup,
-  placeReels
+  placeReels,
+  itinerarySteps,
+  onOpenItinerary,
 }) {
   const { theme, tokens } = useTheme();
   const { FG, BG, M, A, B, W } = tokens || {};
@@ -4252,7 +4221,7 @@ function MobilePlaceDetails({
 
       {/* 5. Highlights & Itinerary */}
 
-      <MobileItinerary place={place} />
+      <MobileItinerary steps={itinerarySteps} onOpen={onOpenItinerary} />
 
       {/* Visitor Information */}
       <VisitorInformation place={place} />
@@ -4316,6 +4285,7 @@ const PlaceDetails = () => {
   const [place, setPlace] = useState(null);
   const [hostData, setHostData] = useState(null);
   const [galleryItems, setGalleryItems] = useState([]);
+  const [itineraryStepIndex, setItineraryStepIndex] = useState(null);
   const [loading, setLoading] = useState(true);
   const [unavailablePopupOpen, setUnavailablePopupOpen] = useState(false);
   const unavailableRedirectRef = useRef(false);
@@ -4362,6 +4332,7 @@ const PlaceDetails = () => {
   useEffect(() => {
     let mounted = true;
     const load = async () => {
+      setItineraryStepIndex(null);
       try {
         if (!id) return;
         setLoading(true);
@@ -4529,12 +4500,24 @@ const PlaceDetails = () => {
     );
   }
 
+  const itinerarySteps = Array.isArray(place?.itinerary) ? place.itinerary.filter(Boolean) : [];
+  const itineraryModal = (
+    <ItineraryDetailModal
+      steps={itinerarySteps}
+      selectedIndex={itineraryStepIndex}
+      getImage={getItineraryImageUrl}
+      onSelect={setItineraryStepIndex}
+      onClose={() => setItineraryStepIndex(null)}
+    />
+  );
+
   if (isMobile) {
     return (
       <ScopedThemeProvider>
         {seoElement}
         <ScopedStyles />
         <ProgressBar />
+        {itineraryModal}
         <MobilePlaceDetails
           place={place}
           galleryItems={galleryItems}
@@ -4544,6 +4527,8 @@ const PlaceDetails = () => {
           currentListingId={currentListingId}
           unavailablePopup={unavailablePopup}
           placeReels={placeReels}
+          itinerarySteps={itinerarySteps}
+          onOpenItinerary={setItineraryStepIndex}
         />
       </ScopedThemeProvider>
     );
@@ -4554,6 +4539,7 @@ const PlaceDetails = () => {
       {seoElement}
       <ScopedStyles />
       <ProgressBar />
+      {itineraryModal}
       {unavailablePopup}
       {!isMobile && <DetailPageNavPortal activeCategory="places" />}
 
@@ -4563,7 +4549,7 @@ const PlaceDetails = () => {
       <PremiumMarquee items={place?.tags} isMobile={false} fallbackItems={["Authentic Experience", "Local Heritage", "Curated Journey", "Memorable Moments"]} />
 
 
-      <Itinerary place={place} />
+      <Itinerary steps={itinerarySteps} onOpen={setItineraryStepIndex} />
 
       <VisitorInformation place={place} />
 

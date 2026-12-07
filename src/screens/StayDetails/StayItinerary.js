@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Sun, Camera, Utensils, Map, Moon, Clock } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useTheme } from "../../components/JUI/Theme";
-import FullScreenImage from "../../components/FullScreenImage";
+import ItineraryDetailModal, { getItineraryStepImage, ItineraryStepTrigger } from "../../components/ItineraryDetailModal";
 
 const getIcon = (title = "", time = "") => {
   const t = (title + " " + time).toLowerCase();
@@ -23,37 +23,14 @@ const formatImageUrlGlobal = (url) => {
   return `https://lkpleadstoragedev.blob.core.windows.net/lead-documents/${encodedPath}${queryPart ? `?${queryPart}` : ""}`;
 };
 
-const getItineraryImageUrl = (activity) => {
-  if (activity?.image) return formatImageUrlGlobal(activity.image);
-  const firstImage = Array.isArray(activity?.images) ? activity.images[0] : null;
-  if (!firstImage) return null;
-  const rawUrl = typeof firstImage === "string" ? firstImage : firstImage.url || firstImage.fileUrl || firstImage.imageUrl;
-  if (!rawUrl) return null;
-  return formatImageUrlGlobal(rawUrl);
-};
-
-const getItineraryImages = (activity) => {
-  const imgs = Array.isArray(activity?.images) ? activity.images : [];
-  const urls = Array.isArray(activity?.imageUrls) ? activity.imageUrls : [];
-  let rawUrls = [];
-  if (imgs.length > 0) {
-    rawUrls = imgs.map(img => typeof img === "string" ? img : (img.url || img.fileUrl || img.imageUrl));
-  } else if (urls.length > 0) {
-    rawUrls = urls.map(url => typeof url === "string" ? url : (url.url || url.fileUrl || url.imageUrl));
-  }
-  if (rawUrls.length === 0) {
-    const single = getItineraryImageUrl(activity);
-    return single ? [single] : [];
-  }
-  return rawUrls.map(u => formatImageUrlGlobal(u)).filter(Boolean);
-};
+const getItineraryImageUrl = (activity) =>
+  (typeof activity?.image === "string" && formatImageUrlGlobal(activity.image)) ||
+  getItineraryStepImage(activity, formatImageUrlGlobal);
 
 const StayItinerary = ({ itinerary }) => {
   const { tokens } = useTheme();
   
-  const [photoVisible, setPhotoVisible] = useState(false);
-  const [selectedImages, setSelectedImages] = useState([]);
-  const [photoIndex, setPhotoIndex] = useState(0);
+  const [itineraryStepIndex, setItineraryStepIndex] = useState(null);
 
   if (!itinerary || !itinerary.length) return null;
 
@@ -79,7 +56,7 @@ const StayItinerary = ({ itinerary }) => {
             const isEven = index % 2 === 0;
             const isLast = index === itinerary.length - 1;
             const imgUrl = getItineraryImageUrl(item);
-            const imgs = getItineraryImages(item);
+            const openDetails = () => setItineraryStepIndex(index);
 
             return (
               <div key={index} className="stay-itinerary-item" style={{ display: "flex", alignItems: "flex-start", marginBottom: isLast ? 0 : 80, position: "relative", flexDirection: isEven ? "row" : "row-reverse" }}>
@@ -102,25 +79,19 @@ const StayItinerary = ({ itinerary }) => {
                 {/* Image Column */}
                 <div className="stay-itinerary-image-col" style={{ flex: "0 0 50%", width: "50%", display: "flex", justifyContent: isEven ? "flex-end" : "flex-start", padding: isEven ? "0 80px 0 0" : "0 0 0 80px", zIndex: 1, boxSizing: "border-box" }}>
                   <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-50px" }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} style={{ width: "100%", maxWidth: 400, height: 240, borderRadius: 24, overflow: "hidden", boxShadow: "0 20px 40px rgba(0,0,0,0.08)" }}>
-                    <div 
+                    <ItineraryStepTrigger
+                      image
                       className="itinerary-image-wrapper"
-                      style={{ width: "100%", height: "100%", position: "relative", cursor: imgs.length > 0 ? "pointer" : "default" }}
-                      onClick={() => {
-                        if (imgs.length > 0) {
-                          setSelectedImages(imgs);
-                          setPhotoIndex(0);
-                          setPhotoVisible(true);
-                        }
-                      }}
+                      style={{ position: "relative" }}
+                      aria-label={`View details for ${item.title || item.name || `step ${index + 1}`}`}
+                      onClick={openDetails}
                     >
-                      <img className="itinerary-img" src={imgUrl || "https://via.placeholder.com/400x300?text=Experience"} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }} />
+                      <img className="itinerary-img" src={imgUrl || "https://via.placeholder.com/400x300?text=Experience"} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.5s ease" }} />
                       
-                      {imgs.length > 0 && (
-                        <div className="gallery-pill" style={{ position: "absolute", bottom: 16, right: 16, background: "rgba(0,0,0,0.6)", padding: "6px 12px", borderRadius: 12, color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", gap: 6, backdropFilter: "blur(10px)", opacity: 0, transition: "opacity 0.3s ease, transform 0.3s ease", transform: "translateY(10px)" }}>
-                          <Camera size={14} /> VIEW ALL ({imgs.length})
-                        </div>
-                      )}
-                    </div>
+                      <span className="gallery-pill" style={{ position: "absolute", bottom: 16, right: 16, background: "rgba(0,0,0,0.6)", padding: "6px 12px", borderRadius: 12, color: "#fff", fontSize: 11, fontWeight: 700, backdropFilter: "blur(10px)", opacity: 0, transition: "opacity 0.3s ease, transform 0.3s ease", transform: "translateY(10px)" }}>
+                        VIEW DETAILS
+                      </span>
+                    </ItineraryStepTrigger>
                   </motion.div>
                 </div>
 
@@ -142,7 +113,9 @@ const StayItinerary = ({ itinerary }) => {
                         {item.title}
                       </h3>
                       <p style={{ fontSize: 15, color: tokens.M, fontFamily: '"Inter", sans-serif', lineHeight: 1.6, margin: 0, maxWidth: 320 }}>
-                        {item.description}
+                        <ItineraryStepTrigger onClick={openDetails}>
+                          {item.description || item.desc || item.briefDescription || "View details"}
+                        </ItineraryStepTrigger>
                       </p>
                     </div>
                   </motion.div>
@@ -154,17 +127,13 @@ const StayItinerary = ({ itinerary }) => {
         </div>
       </div>
 
-      <AnimatePresence>
-        {photoVisible && (
-          <FullScreenImage
-            src={selectedImages[photoIndex] || "https://via.placeholder.com/800x600?text=Image"}
-            items={selectedImages.length > 0 ? selectedImages : ["https://via.placeholder.com/800x600?text=Image"]}
-            currentIndex={photoIndex}
-            onNavigate={setPhotoIndex}
-            onClose={() => setPhotoVisible(false)}
-          />
-        )}
-      </AnimatePresence>
+      <ItineraryDetailModal
+        steps={itinerary}
+        selectedIndex={itineraryStepIndex}
+        getImage={getItineraryImageUrl}
+        onSelect={setItineraryStepIndex}
+        onClose={() => setItineraryStepIndex(null)}
+      />
 
       <style>{`
         .itinerary-image-wrapper:hover .itinerary-img {

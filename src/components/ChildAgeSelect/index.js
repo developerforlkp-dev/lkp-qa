@@ -3,16 +3,15 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import OutsideClickHandler from 'react-outside-click-handler';
 import { ChevronDown } from 'lucide-react';
+import { useTheme } from '../JUI/Theme';
 
 const ChildAgeSelect = ({ value, onChange, options, style, disabled }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [portalStyle, setPortalStyle] = useState({});
-  const A = "#15c1c8"; // Cyan accent
-  const B = "#e6e8ec";
-  const BG = "#ffffff";
-  const FG = "#141416";
-  const M = "#777e90";
-  const AL = "#15c1c815"; // Light cyan hover
+  const { theme, tokens: { A, AH, AL, B, FG, S, W } } = useTheme();
+  const isDark = theme === "dark";
+  const surface = isDark ? S : W;
+  const accent = isDark ? AH : A;
 
   const triggerRef = useRef(null);
   const selectedRef = useRef(null);
@@ -78,25 +77,25 @@ const ChildAgeSelect = ({ value, onChange, options, style, disabled }) => {
   const displayValue = options.find(opt => String(opt.value) === String(value))?.label || value;
 
   const baseTriggerStyle = {
-    border: `1px solid ${isOpen ? A : `${A}66`}`,
+    border: `1px solid ${isOpen ? accent : `${accent}66`}`,
     borderRadius: "6px",
     padding: "4px 10px",
     fontSize: "13px",
     fontWeight: "700",
-    color: isOpen ? A : FG,
-    backgroundColor: isOpen ? BG : AL,
+    color: FG,
+    backgroundColor: isOpen ? surface : AL,
     cursor: disabled ? "not-allowed" : "pointer",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     gap: "8px",
     transition: "all 0.2s ease",
-    boxShadow: isOpen ? `0 0 0 1px ${A}` : "none",
+    boxShadow: isOpen ? `0 0 0 1px ${accent}` : "none",
     ...style, 
   };
 
   if (isOpen && style && style.border) {
-    baseTriggerStyle.border = `1px solid ${A}`;
+    baseTriggerStyle.border = `1px solid ${accent}`;
   }
 
   return (
@@ -117,7 +116,7 @@ const ChildAgeSelect = ({ value, onChange, options, style, disabled }) => {
             transition={{ duration: 0.2 }}
             style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
           >
-            <ChevronDown size={16} color={isOpen ? A : A} strokeWidth={2.5} />
+            <ChevronDown size={16} color={accent} strokeWidth={2.5} />
           </motion.div>
         </div>
       </div>
@@ -141,7 +140,9 @@ const ChildAgeSelect = ({ value, onChange, options, style, disabled }) => {
                 className="child-age-select-scroll"
                 style={{
                   ...portalStyle,
-                  backgroundColor: BG,
+                  backgroundColor: surface,
+                  color: FG,
+                  "--child-age-highlight": AL,
                   border: `1px solid ${B}`,
                   borderRadius: "12px",
                   boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
@@ -156,6 +157,9 @@ const ChildAgeSelect = ({ value, onChange, options, style, disabled }) => {
                   .child-age-select-scroll::-webkit-scrollbar {
                     display: none;
                   }
+                  .child-age-select-option:hover {
+                    background-color: var(--child-age-highlight);
+                  }
                 `}</style>
                 {options.map((opt) => {
                   const isSelected = String(opt.value) === String(value);
@@ -163,27 +167,16 @@ const ChildAgeSelect = ({ value, onChange, options, style, disabled }) => {
                     <div
                       key={opt.value}
                       ref={isSelected ? selectedRef : null}
+                      className="child-age-select-option"
                       onClick={() => handleSelect(opt.value)}
-                      onMouseEnter={(e) => {
-                        if (!isSelected) {
-                          e.currentTarget.style.backgroundColor = AL;
-                          e.currentTarget.style.color = A;
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isSelected) {
-                          e.currentTarget.style.backgroundColor = "transparent";
-                          e.currentTarget.style.color = FG;
-                        }
-                      }}
                       style={{
                         padding: "8px 12px",
                         borderRadius: "8px",
                         cursor: "pointer",
                         fontSize: "13px",
                         fontWeight: isSelected ? "700" : "500",
-                        color: isSelected ? A : FG,
-                        backgroundColor: isSelected ? AL : "transparent",
+                        backgroundColor: isSelected ? AL : undefined,
+                        boxShadow: isSelected ? `inset 0 0 0 1px ${accent}` : undefined,
                         transition: "all 0.15s ease",
                         display: "flex",
                         alignItems: "center",

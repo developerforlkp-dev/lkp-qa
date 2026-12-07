@@ -7,8 +7,13 @@ import {
   ShieldCheck, MapPin, Phone, Mail, Star, Sparkles, Share2, Info, Heart, Building, Map, Globe, Camera, X
 } from "lucide-react";
 import { useTheme } from "../../components/JUI/Theme";
-import PhotoView from "../../components/PhotoView";
 import FullScreenImage from "../../components/FullScreenImage";
+import ItineraryDetailModal, {
+  getItineraryStepDescription,
+  getItineraryStepImage,
+  getItineraryStepTitle,
+  ItineraryStepTrigger,
+} from "../../components/ItineraryDetailModal";
 import Favorite from "../../components/Favorite";
 import Icon from "../../components/Icon";
 import { BookingSystem } from "../../components/JUI/BookingSystem";
@@ -31,18 +36,7 @@ const fmt = (url) => {
   return `https://lkpleadstoragedev.blob.core.windows.net/lead-documents/${encodeURI(n)}${q ? `?${q}` : ""}`;
 };
 
-const actImg = (a) => {
-  const first = Array.isArray(a?.images) ? a.images[0] : null;
-  if (first) return fmt(typeof first === "string" ? first : first.url || first.fileUrl || first.imageUrl);
-  return fmt(a?.imageUrl || a?.fileUrl || a?.image);
-};
-
-const actImages = (a) => {
-  if (Array.isArray(a?.images) && a.images.length > 0) {
-    return a.images.map(i => fmt(typeof i === "string" ? i : i.url || i.fileUrl || i.imageUrl)).filter(Boolean);
-  }
-  return [actImg(a)].filter(Boolean);
-};
+const getActivityImage = (activity) => getItineraryStepImage(activity, fmt);
 
 /* ── Accordion component (pure CSS) ── */
 function Accordion({ title, icon, children, borderColor, bgColor, fgColor, mColor, accentColor }) {
@@ -146,11 +140,8 @@ export default function MobileExperienceView({
   const [descExpanded, setDescExpanded] = useState(false);
   const [photoVisible, setPhotoVisible] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
-  const [expandedActivities, setExpandedActivities] = useState({});
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [activityPhotoVisible, setActivityPhotoVisible] = useState(false);
-  const [activityPhotoIndex, setActivityPhotoIndex] = useState(0);
-  const [selectedActivityImages, setSelectedActivityImages] = useState([]);
+  const [itineraryStepIndex, setItineraryStepIndex] = useState(null);
   const [addonPhotoVisible, setAddonPhotoVisible] = useState(false);
   const [selectedAddonImages, setSelectedAddonImages] = useState([]);
   const [addonPhotoIndex, setAddonPhotoIndex] = useState(0);
@@ -213,7 +204,7 @@ export default function MobileExperienceView({
   const imgs = galleryItems.length > 0 ? galleryItems : [fmt(listing?.coverPhotoUrl)].filter(Boolean);
 
   /* ── activities ── */
-  const activities = listing?.keyActivities || listing?.activities || [];
+  const activities = listing?.keyActivities?.length ? listing.keyActivities : listing?.activities || [];
 
   /* ── addons ── */
   const addons = useMemo(() => {
@@ -539,9 +530,9 @@ export default function MobileExperienceView({
             }} />
 
             {activities.map((act, i) => {
-              const imgUrl = actImg(act);
-              const isExpanded = expandedActivities[i];
-              const actDesc = act.description || act.pilot || act.briefDescription || act.about || "";
+              const imgUrl = getActivityImage(act);
+              const title = getItineraryStepTitle(act, i);
+              const openDetails = () => setItineraryStepIndex(i);
 
               return (
                 <div key={i} style={{ display: "flex", gap: 16, position: "relative", zIndex: 1, alignItems: "flex-start" }}>
@@ -576,23 +567,24 @@ export default function MobileExperienceView({
                     overflow: "hidden"
                   }}>
                     {imgUrl && (
-                      <div
-                        style={{ margin: "-16px -14px 16px -14px", height: 160, overflow: "hidden", cursor: "pointer", position: "relative" }}
-                        onClick={() => {
-                          const imgs = actImages(act);
-                          setSelectedActivityImages(imgs);
-                          setActivityPhotoIndex(0);
-                          setActivityPhotoVisible(true);
-                        }}
+                      <ItineraryStepTrigger
+                        image
+                        style={{ margin: "-16px -14px 16px", width: "calc(100% + 28px)", maxWidth: "none", height: 160, position: "relative" }}
+                        aria-label={`View details for ${title}`}
+                        onClick={openDetails}
                       >
-                        <img src={imgUrl} alt={act.name || act.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { e.target.parentElement.style.display = 'none'; }} />
-                        <div style={{ position: "absolute", bottom: 8, right: 8, background: "rgba(0,0,0,0.6)", padding: "4px 8px", borderRadius: 8, color: "#fff", fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", gap: 6, backdropFilter: "blur(10px)" }}>
-                          <Camera size={12} /> GALLERY
-                        </div>
-                      </div>
+                        <img src={imgUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { e.currentTarget.parentElement.style.display = "none"; }} />
+                        <span style={{ position: "absolute", bottom: 8, right: 8, background: "rgba(0,0,0,0.6)", padding: "4px 8px", borderRadius: 8, color: "#fff", fontSize: 10, fontWeight: 700, backdropFilter: "blur(10px)" }}>
+                          VIEW DETAILS
+                        </span>
+                      </ItineraryStepTrigger>
                     )}
-                    <div style={{ fontSize: 14, fontWeight: 700, color: A, marginBottom: 6, margin: "0 0 6px 0", fontFamily: '"Inter", sans-serif' }}>{act.name || act.title || `Activity ${i + 1}`}</div>
-                    <p style={{ fontSize: 11, color: M, lineHeight: 1.6, margin: 0 }}>{actDesc}</p>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: A, margin: "0 0 6px", fontFamily: '"Inter", sans-serif' }}>{title}</div>
+                    <p style={{ fontSize: 11, color: M, lineHeight: 1.6, margin: 0 }}>
+                      <ItineraryStepTrigger onClick={openDetails}>
+                        {getItineraryStepDescription(act) || "View details"}
+                      </ItineraryStepTrigger>
+                    </p>
                   </div>
                 </div>
               );
@@ -1291,6 +1283,13 @@ export default function MobileExperienceView({
       {/* ╔═══════════════════════════════════╗
           ║       FULLSCREEN PHOTO VIEWER     ║
           ╚═══════════════════════════════════╝ */}
+      <ItineraryDetailModal
+        steps={activities}
+        selectedIndex={itineraryStepIndex}
+        getImage={getActivityImage}
+        onSelect={setItineraryStepIndex}
+        onClose={() => setItineraryStepIndex(null)}
+      />
       <AnimatePresence>
         {photoVisible && imgs.length > 0 && (
           <FullScreenImage
@@ -1299,15 +1298,6 @@ export default function MobileExperienceView({
             currentIndex={photoIndex}
             onNavigate={setPhotoIndex}
             onClose={() => setPhotoVisible(false)}
-          />
-        )}
-        {activityPhotoVisible && selectedActivityImages.length > 0 && (
-          <FullScreenImage
-            src={selectedActivityImages[activityPhotoIndex]}
-            items={selectedActivityImages}
-            currentIndex={activityPhotoIndex}
-            onNavigate={setActivityPhotoIndex}
-            onClose={() => setActivityPhotoVisible(false)}
           />
         )}
         {addonPhotoVisible && selectedAddonImages.length > 0 && (

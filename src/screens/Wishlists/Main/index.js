@@ -6,6 +6,7 @@ import { getCustomerWishlistItems } from "../../../utils/api";
 import { buildExperienceUrl } from "../../../utils/experienceUrl";
 import { primeWishlistCache } from "../../../hooks/useWishlist";
 import LoadingSkeleton from "../../../components/LoadingSkeleton";
+import LoginPromptModal from "../../../components/LoginPromptModal";
 
 const WISHLIST_EVENT_NAME = "lkp:wishlist-changed";
 
@@ -78,6 +79,8 @@ const transformWishlistItemToCard = (item) => {
 };
 
 const Main = () => {
+  const [requiresLogin, setRequiresLogin] = useState(() => !isAuthenticated());
+  const [showLogin, setShowLogin] = useState(false);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -89,6 +92,7 @@ const Main = () => {
     const loadWishlist = async () => {
       if (!isAuthenticated()) {
         if (mounted) {
+          setRequiresLogin(true);
           setItems([]);
           setLoading(false);
         }
@@ -101,6 +105,7 @@ const Main = () => {
         const wishlistItems = await getCustomerWishlistItems();
         primeWishlistCache(wishlistItems);
         if (mounted) {
+          setRequiresLogin(false);
           setItems(wishlistItems);
         }
       } catch (err) {
@@ -108,6 +113,7 @@ const Main = () => {
           const status = err?.response?.status;
           if (status === 401 || status === 403) {
             setItems([]);
+            setRequiresLogin(true);
           } else {
             setItems([]);
             setError("We couldn't load your wishlist right now.");
@@ -169,7 +175,15 @@ const Main = () => {
           )}
         </div>
 
-        {loading ? (
+        {requiresLogin ? (
+          <div className={styles.emptyWrapper}>
+            <h1 className="h2">Sign in to view your wishlist</h1>
+            <button type="button" className="button" onClick={() => setShowLogin(true)}>
+              Sign in
+            </button>
+            {showLogin && <LoginPromptModal visible onClose={() => setShowLogin(false)} />}
+          </div>
+        ) : loading ? (
           <div style={{ paddingTop: "20px", paddingBottom: "60px" }}>
             <LoadingSkeleton variant="cards" count={4} />
           </div>
@@ -211,7 +225,10 @@ const Main = () => {
             </div>
           </>
         ) : (
-          null
+          <div className={styles.emptyWrapper}>
+            <h1 className="h2">Your wishlist is empty</h1>
+            <p>Save a listing to find it here later.</p>
+          </div>
         )}
       </div>
     </div>
