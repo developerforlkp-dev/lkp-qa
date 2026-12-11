@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Helmet } from "react-helmet";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, ArrowUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Page from "../../components/Page";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import { getPolicyDocuments } from "../../utils/api";
@@ -182,7 +182,6 @@ const TermsOfService = () => {
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [openIndices, setOpenIndices] = useState([0]);
-  const [showTopBtn, setShowTopBtn] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -302,15 +301,6 @@ const TermsOfService = () => {
 
     fetchPolicy();
 
-    const handleScroll = () => {
-      if (window.scrollY > 400) {
-        setShowTopBtn(true);
-      } else {
-        setShowTopBtn(false);
-      }
-    };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const parsedSectionsData = useMemo(() => {
@@ -318,12 +308,6 @@ const TermsOfService = () => {
     return parseHtmlToSections(documentHtml);
   }, [documentHtml]);
 
-  const goToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  };
 
   const toggleAccordion = (index) => {
     if (openIndices.includes(index)) {
@@ -518,41 +502,6 @@ const TermsOfService = () => {
         </div>
       </div>
 
-      {/* Floating Back to Top Button */}
-      <AnimatePresence>
-        {showTopBtn && (
-          <motion.button
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            onClick={goToTop}
-            style={{
-              position: "fixed",
-              bottom: "40px",
-              right: "40px",
-              width: "50px",
-              height: "50px",
-              borderRadius: "50%",
-              background: "rgba(255, 255, 255, 0.85)",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
-              border: `1px solid rgba(0, 151, 178, 0.2)`,
-              color: tokens.A,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-              boxShadow: "0 8px 32px rgba(0, 0, 0, 0.1)",
-              zIndex: 1000,
-              transition: "transform 0.2s ease"
-            }}
-            whileHover={{ y: -5, boxShadow: "0 12px 40px rgba(0, 151, 178, 0.15)" }}
-            whileTap={{ scale: 0.95 }}
-          >
-            <ArrowUp size={24} strokeWidth={2} />
-          </motion.button>
-        )}
-      </AnimatePresence>
     </Page>
   );
 };

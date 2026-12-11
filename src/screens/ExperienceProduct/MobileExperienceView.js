@@ -231,9 +231,12 @@ export default function MobileExperienceView({
         />
         <div className="mob-hero-gradient" />
 
+        <style>{`
+          .mobile-detail-circle-controls button { width: 34px !important; height: 34px !important; min-width: 34px; padding: 0; box-sizing: border-box; }
+        `}</style>
         {/* Top controls */}
         <div style={{ position: "absolute", top: 24, left: 20, right: 20, display: "flex", justifyContent: "flex-end", zIndex: 10 }}>
-          <div style={{ display: "flex", gap: 12 }}>
+          <div className="mobile-detail-circle-controls" style={{ display: "flex", gap: 12 }}>
             <Favorite itemType="listing" itemId={id}>
               {({ saved, onClick }) => (
                 <button onClick={onClick} style={{ width: 44, height: 44, borderRadius: "50%", background: isDark ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.9)", border: `1px solid ${A}`, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(0,0,0,0.1)", flexShrink: 0 }}>

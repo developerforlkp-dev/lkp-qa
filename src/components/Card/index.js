@@ -225,17 +225,7 @@ const Item = ({ className, item, row, car, hidePrice, hideWishlist }) => {
                   canShowNewBadge && (
                     <div className={styles.newBadge}>
                       <Icon name="star" />
-                      <span>
-                        {(() => {
-                          const t = wishlistConfig?.itemType || String(item?.itemType || item?.type || "").toLowerCase();
-                          const url = String(item?.url || "").toLowerCase();
-                          if (t === "stay" || url.includes("/stay-details")) return "New Stay";
-                          if (t === "event" || url.includes("/event")) return "New Event";
-                          if (t === "food" || url.includes("/food")) return "New Food";
-                          if (t === "place" || url.includes("/place")) return "New Place";
-                          return "New Experience";
-                        })()}
-                      </span>
+                      <span>New</span>
                     </div>
                   )
                 )

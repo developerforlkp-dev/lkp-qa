@@ -640,9 +640,8 @@ input.searchInput
         background: rgba(255,255,255,0.25)
         color: $n8
     +m
-        position: absolute
-        top: -5px
-        right: -2px
+        position: static
+        flex-shrink: 0
         min-width: 15px
         height: 15px
         padding: 0 3px
@@ -713,6 +712,86 @@ input.searchInput
         background: transparent
         box-shadow: none
 
+.mobileSelectionCard
+    display: none
+    +m
+        display: block
+        margin-bottom: 16px
+        border: 1px solid rgba(0, 151, 178, .12)
+        border-radius: 16px
+        background: #eaf8fa
+        color: $n2
+        +dark
+            background: #12343b
+            color: $n8
+        .selectionToggle
+            display: flex
+            width: 100%
+            background: transparent
+            border: 0
+            color: inherit
+            font-family: inherit
+            align-items: center
+            gap: 10px
+            padding: 12px
+            cursor: pointer
+            list-style: none
+            &::-webkit-details-marker
+                display: none
+            &:focus-visible
+                outline: 2px solid $p1
+                border-radius: 16px
+        .expandedSelections
+            margin: 0 12px 12px 56px
+            padding: 10px 0 0
+            border-top: 1px solid rgba(0, 151, 178, .16)
+            font-size: 12px
+            line-height: 1.5
+            overflow-wrap: anywhere
+
+.selectionToggle
+    .selectionCopy strong
+        margin-bottom: 0
+
+.selectionCopy .selectionPreview
+    margin-top: 3px
+    font-size: 11px
+    line-height: 1.4
+    opacity: .75
+    span, small
+        opacity: 1
+        font-size: inherit
+
+.selectionIcon
+    display: flex
+    align-items: center
+    justify-content: center
+    flex: 0 0 34px
+    height: 38px
+    border-radius: 12px
+    background: rgba(0, 151, 178, .1)
+    color: $p1
+
+.selectionCopy
+    flex: 1
+    min-width: 0
+    text-align: left
+    strong, span, small
+        display: block
+    strong
+        font-size: 13px
+        line-height: 1.4
+        margin-bottom: 3px
+    span, small
+        font-size: 11px
+        line-height: 1.45
+        opacity: .75
+        overflow-wrap: anywhere
+
+.selectionArrow
+    display: inline-flex
+    flex-shrink: 0
+
 .categoryFilterTitle
     margin-bottom: 8px
     font-size: 17px
@@ -726,7 +805,7 @@ input.searchInput
     +t
         font-size: 16px
     +m
-        font-size: 15px
+        display: none
         margin-bottom: 6px
 
 // Desktop mobile filter button (legacy — hidden now in favour of chips row)

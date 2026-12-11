@@ -519,7 +519,8 @@ const Support = () => {
         <div className={styles.heroBadge}>Customer Support</div>
         <h1 className={styles.title}>Support hub</h1>
         <p className={styles.subtitle}>
-          Reach the support team, share supporting files, and track your requests from one place.
+          <span className={styles.desktopCopy}>Reach the support team, share supporting files, and track your requests from one place.</span>
+          <span className={styles.mobileCopy}>Get help and track your support requests.</span>
         </p>
       </section>
 
@@ -751,7 +752,8 @@ const Support = () => {
             <div>
               <h2 className={styles.sectionTitle}>Track your existing support requests</h2>
               <p className={styles.sectionSubtitle}>
-                View ticket status, follow the support timeline, and download files shared for a ticket.
+                <span className={styles.desktopCopy}>View ticket status, follow the support timeline, and download files shared for a ticket.</span>
+                <span className={styles.mobileCopy}>View updates, replies and attachments.</span>
               </p>
             </div>
           </div>
@@ -782,6 +784,7 @@ const Support = () => {
                         <strong>{ticket.subject}</strong>
                         <span className={`${styles.statusBadge} ${getStatusTone(ticket.status)}`}>{ticket.status}</span>
                       </div>
+                      {ticket.description ? <p className={styles.ticketPreview}>{ticket.description}</p> : null}
                       <div className={styles.ticketListMeta}>
                         <span><Ticket size={14} /> {ticket.ticketId}</span>
                         <span><Clock3 size={14} /> Created {formatDate(ticket.createdAt)}</span>
@@ -814,6 +817,7 @@ const Support = () => {
                       <div className={styles.ticketContextRow}>
                         <span>{detailTicket.issueCategory || "—"}</span>
                         {detailTicket.customIssueText ? <span>{detailTicket.customIssueText}</span> : null}
+                        <div className={styles.mobileCreated}>Created {formatDate(detailTicket.createdAt)}</div>
                       </div>
                       <div className={styles.ticketCreatedRow}>Created {formatDate(detailTicket.createdAt)}</div>
                       <p>{detailTicket.description}</p>

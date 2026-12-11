@@ -38,6 +38,48 @@ const formatImageUrl = (url) => {
   return "";
 };
 
+const getLocationText = (value) => {
+  if (typeof value === "string" || typeof value === "number") {
+    const text = String(value).trim();
+    return /^(location\s+)?tbd$/i.test(text) || /^n\/?a$/i.test(text) ? "" : text;
+  }
+
+  if (value && typeof value === "object") {
+    return [
+      value.fullAddress,
+      value.address,
+      value.locationName,
+      value.name,
+      value.label,
+    ]
+      .map(getLocationText)
+      .find(Boolean) || "";
+  }
+
+  return "";
+};
+
+const joinLocationParts = (...parts) => {
+  const seen = new Set();
+
+  return parts
+    .map(getLocationText)
+    .filter(Boolean)
+    .filter((part) => {
+      const normalizedPart = part.toLowerCase();
+      if (seen.has(normalizedPart)) return false;
+      seen.add(normalizedPart);
+      return true;
+    })
+    .join(", ");
+};
+
+// Booking cards display only the district and state supplied by the API.
+const resolveListingLocation = (data) => {
+  if (!data || typeof data !== "object") return "";
+  return joinLocationParts(data.district, data.state);
+};
+
 const getCancellationReasonText = (reason) =>
   typeof reason === "object"
     ? (reason?.displayName || reason?.reason || reason?.name || JSON.stringify(reason))
@@ -556,64 +598,34 @@ const transformBookingData = (apiBooking, listingData = null, eventData = null, 
 
   // For non-event orders or as fallback, check listing data first (most accurate)
   if (location === "Location TBD" && listingData) {
-    if (listingData.meetingAddress) {
-      location = listingData.meetingAddress;
-    } else if (listingData.meetingLocationName) {
-      location = listingData.meetingLocationName;
-    } else if (listingData.location) {
-      location = listingData.location;
-    } else if (listingData.city && listingData.state) {
-      location = `${listingData.city}, ${listingData.state}`;
-    } else if (listingData.city) {
-      location = listingData.city;
-    } else if (listingData.address) {
-      location = listingData.address;
-    }
+    location = resolveListingLocation(listingData) || location;
   }
 
   // Check stay data for location
   if (location === "Location TBD" && stayData) {
-    if (stayData.address) {
-      location = stayData.address;
-    } else if (stayData.city && stayData.state) {
-      location = `${stayData.city}, ${stayData.state}`;
-    } else if (stayData.city) {
-      location = stayData.city;
-    } else if (stayData.location) {
-      location = stayData.location;
-    }
+    location = resolveListingLocation(stayData) || location;
   }
 
   // Fallback: Check booking data if location still not available
   if (location === "Location TBD") {
-    if (apiBooking?.meetingAddress) {
-      location = apiBooking.meetingAddress;
-    } else if (apiBooking?.meetingLocationName) {
-      location = apiBooking.meetingLocationName;
-    } else if (apiBooking?.location) {
-      location = apiBooking.location;
-    } else if (apiBooking?.city && apiBooking?.state) {
-      location = `${apiBooking.city}, ${apiBooking.state}`;
-    } else if (apiBooking?.city) {
-      location = apiBooking.city;
-    } else if (apiBooking?.address) {
-      location = apiBooking.address;
-    } else if (apiBooking?.listing?.meetingAddress) {
-      location = apiBooking.listing.meetingAddress;
-    } else if (apiBooking?.listing?.location) {
-      location = apiBooking.listing.location;
-    } else if (apiBooking?.listing?.city && apiBooking?.listing?.state) {
-      location = `${apiBooking.listing.city}, ${apiBooking.listing.state}`;
-    }
-    // Check event details for location
-    else if (apiBooking?.eventDetails?.venueFullAddress) {
-      location = apiBooking.eventDetails.venueFullAddress;
-    } else if (apiBooking?.eventDetails?.venueName) {
-      location = apiBooking.eventDetails.venueName;
-    } else if (apiBooking?.eventDetails?.venueDistrict && apiBooking?.eventDetails?.venueState) {
-      location = `${apiBooking.eventDetails.venueDistrict}, ${apiBooking.eventDetails.venueState}`;
-    } else if (apiBooking?.eventDetails?.venueDistrict) {
-      location = apiBooking.eventDetails.venueDistrict;
+    location =
+      resolveListingLocation(apiBooking) ||
+      resolveListingLocation(apiBooking?.listing) ||
+      resolveListingLocation(apiBooking?.stayDetails) ||
+      resolveListingLocation(apiBooking?.stay) ||
+      location;
+
+    // Check event details for location only when the generic fallbacks found nothing.
+    if (location === "Location TBD") {
+      if (apiBooking?.eventDetails?.venueFullAddress) {
+        location = apiBooking.eventDetails.venueFullAddress;
+      } else if (apiBooking?.eventDetails?.venueName) {
+        location = apiBooking.eventDetails.venueName;
+      } else if (apiBooking?.eventDetails?.venueDistrict && apiBooking?.eventDetails?.venueState) {
+        location = `${apiBooking.eventDetails.venueDistrict}, ${apiBooking.eventDetails.venueState}`;
+      } else if (apiBooking?.eventDetails?.venueDistrict) {
+        location = apiBooking.eventDetails.venueDistrict;
+      }
     }
   }
 

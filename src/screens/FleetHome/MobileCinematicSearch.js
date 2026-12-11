@@ -458,22 +458,49 @@ function injectStyles() {
       }
       .mcsh-suggestion-item {
         width: 100%;
+        box-sizing: border-box;
+        min-height: 56px;
         text-align: left;
         background: transparent;
         border: none;
         border-bottom: 1px solid rgba(0,0,0,0.06);
-        padding: 12px 16px;
+        padding: 12px 14px;
         color: rgba(0,0,0,0.75);
         font-size: 13px;
         font-weight: 500;
         line-height: 1.4;
         cursor: pointer;
         font-family: inherit;
-        display: flex;
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr);
         align-items: center;
-        gap: 10px;
+        justify-content: start;
+        gap: 12px;
         -webkit-tap-highlight-color: transparent;
         transition: background 0.15s ease;
+      }
+      .mcsh-suggestion-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: rgba(0,151,178,0.08);
+        color: #0097b2;
+      }
+      .dark-mode .mcsh-suggestion-icon {
+        background: rgba(0,210,255,0.1);
+        color: #00d2ff;
+      }
+      .mcsh-suggestion-text {
+        min-width: 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+      .mcsh-suggestion-item:focus-visible {
+        outline: 2px solid #0097b2;
+        outline-offset: -2px;
       }
       .dark-mode .mcsh-suggestion-item {
         border-bottom: 1px solid rgba(255,255,255,0.06);
@@ -1686,12 +1713,10 @@ export default function MobileCinematicSearch({
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => selectDestinationSuggestion(suggestion)}
                         >
-                          <MapPin
-                            size={13}
-                            strokeWidth={2}
-                            style={{ flexShrink: 0, color: "rgba(0,210,255,0.6)" }}
-                          />
-                          {suggestion.description}
+                          <span className="mcsh-suggestion-icon" aria-hidden="true">
+                            <MapPin size={17} strokeWidth={2} />
+                          </span>
+                          <span className="mcsh-suggestion-text">{suggestion.description}</span>
                         </button>
                       ))}
                     </div>

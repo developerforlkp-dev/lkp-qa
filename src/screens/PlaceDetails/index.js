@@ -3233,8 +3233,8 @@ function MobileHero({ place, galleryItems, id }) {
             type="button"
             onClick={(e) => { e.stopPropagation(); onClick(e); }}
             style={{
-              width: 44,
-              height: 44,
+              width: 34,
+              height: 34,
               borderRadius: "50%",
               background: theme === "dark" ? "rgba(20,20,20,0.85)" : "rgba(255,255,255,0.92)",
               backdropFilter: "blur(12px)",
@@ -3297,8 +3297,8 @@ function MobileHero({ place, galleryItems, id }) {
           type="button"
           onClick={handleMobileShare}
           style={{
-            width: 44,
-            height: 44,
+            width: 34,
+            height: 34,
             borderRadius: "50%",
             background: theme === "dark" ? "rgba(20,20,20,0.85)" : "rgba(255,255,255,0.92)",
             backdropFilter: "blur(12px)",

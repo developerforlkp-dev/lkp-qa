@@ -1011,15 +1011,23 @@ function CulinaryHero({ food, galleryItems }) {
           gap: 6px;
           letter-spacing: 0.01em;
         }
+        @media (max-width: 767px) {
+          .food-fan-hero__actions > button {
+            width: 34px !important;
+            min-width: 34px !important;
+            max-width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            box-sizing: border-box;
+            justify-content: center !important;
+          }
+          .food-fan-hero__actions > button > span { display: none; }
+        }
         @media (max-width: 640px) {
           .food-fan-hero__actions {
             top: 14px;
             right: 14px;
             gap: 8px;
-          }
-          .food-fan-hero__save {
-            width: 38px;
-            height: 38px;
           }
           .food-fan-hero__header {
             margin-bottom: 8px;

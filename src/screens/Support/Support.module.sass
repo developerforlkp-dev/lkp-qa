@@ -918,3 +918,223 @@
 
 .inlineError
   margin-bottom: 12px
+
+.mobileCopy,
+.mobileCreated,
+.ticketPreview
+  display: none
+
+// Keep the compact support layout limited to phones.
+@media (max-width: 767px)
+  .container
+    padding: 20px 16px 32px
+    font-family: inherit
+
+  .hero
+    margin-bottom: 18px
+
+  .heroBadge
+    padding: 5px 10px
+    margin-bottom: 10px
+    font-size: 10px
+    line-height: 1.4
+
+  .title,
+  .sectionTitle
+    font-family: inherit
+    font-weight: 700
+    letter-spacing: -0.02em
+
+  .title
+    font-size: 26px
+    line-height: 1.2
+    margin-bottom: 6px
+
+  .subtitle,
+  .sectionSubtitle
+    font-size: 13px
+    line-height: 1.5
+
+  .desktopCopy
+    display: none
+
+  .mobileCopy
+    display: inline
+
+  .tabs
+    gap: 8px
+    margin-bottom: 20px
+
+  .tabButton
+    min-height: 40px
+    padding: 0 18px
+    font-size: 11px
+    letter-spacing: 0.04em
+
+  .ticketsSection
+    margin-top: 0
+
+  .sectionHeader
+    margin-bottom: 14px
+
+  .sectionTitle
+    font-size: 20px
+    line-height: 1.3
+    margin-bottom: 6px
+
+  .ticketHub
+    gap: 16px
+    min-width: 0
+
+  .ticketListCard,
+  .ticketDetailCard
+    padding: 16px
+    border-radius: 20px
+    min-width: 0
+
+  .formCard,
+  .sideCard,
+  .ticketListCard,
+  .ticketDetailCard
+    padding: 0
+    border: none
+    border-radius: 0
+    background: transparent
+    box-shadow: none
+    +dark
+      background: transparent
+      border: none
+
+  .cardHeader
+    margin-bottom: 18px
+
+  .cardTitle
+    font-size: 20px
+    line-height: 1.3
+
+  .cardSubtitle
+    font-size: 13px
+    line-height: 1.5
+
+  .ticketListHeader
+    margin-bottom: 12px
+    h3
+      font-size: 18px
+      line-height: 1.3
+
+  .ticketListItem
+    padding: 12px
+    border-radius: 14px
+
+  .ticketListTop
+    align-items: center
+    gap: 8px
+    margin-bottom: 6px
+    strong
+      flex: 1
+      min-width: 0
+      font-size: 14px
+      line-height: 1.4
+      white-space: nowrap
+      overflow: hidden
+      text-overflow: ellipsis
+
+  .statusBadge
+    flex-shrink: 0
+    padding: 5px 8px
+    font-size: 10px
+    line-height: 1.2
+
+  .ticketPreview
+    display: -webkit-box
+    -webkit-box-orient: vertical
+    -webkit-line-clamp: 2
+    overflow: hidden
+    margin: 0 0 8px
+    font-size: 12px
+    line-height: 1.5
+    text-align: left
+    color: #62758b
+    +dark
+      color: $n4
+
+  .ticketListMeta
+    gap: 4px 10px
+    margin-bottom: 6px
+    span
+      font-size: 11px
+      line-height: 1.4
+
+  .ticketListCategory
+    font-size: 12px
+    line-height: 1.4
+
+  .ticketDetailHeader
+    margin-bottom: 16px
+    text-align: left
+    h3
+      display: -webkit-box
+      -webkit-box-orient: vertical
+      -webkit-line-clamp: 3
+      overflow: hidden
+      margin: 12px 0 10px
+      font-family: inherit
+      font-size: 20px
+      font-weight: 700
+      line-height: 1.35
+      letter-spacing: -0.01em
+    p
+      margin: 12px 0 0
+      font-size: 14px
+      line-height: 1.55
+      white-space: pre-wrap
+      text-align: left
+
+  .ticketIdentifier
+    font-size: 11px
+    line-height: 1.4
+    letter-spacing: 0.04em
+    overflow-wrap: anywhere
+
+  .ticketContextRow
+    align-items: center
+    gap: 6px 10px
+    margin-bottom: 0
+    span
+      padding: 5px 8px
+      font-size: 10px
+      line-height: 1.3
+
+  .mobileCreated
+    display: block
+    font-size: 11px
+    line-height: 1.4
+    color: #62758b
+    +dark
+      color: $n4
+
+  .ticketCreatedRow
+    display: none
+
+  .ticketSummaryGrid
+    gap: 10px
+    margin-bottom: 16px
+
+  .summaryCard,
+  .detailPanel,
+  .timelineCard
+    padding: 12px
+    border-radius: 14px
+
+  .detailPanelHeader h4
+    font-size: 16px
+    line-height: 1.4
+
+  .timelineHeader
+    flex-wrap: wrap
+    gap: 4px
+
+  .timelineCard p
+    font-size: 13px
+    line-height: 1.5
+    white-space: pre-wrap

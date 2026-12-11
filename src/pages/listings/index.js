@@ -1,6 +1,7 @@
 import { countActiveFilters, getCategorySelections, readCategoryFilterParams, writeCategoryFilterParams } from "../../utils/listingFilters";
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import ReactDOM from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLocation, useHistory } from "react-router-dom";
 import cn from "classnames";
 import moment from "moment";
@@ -14,11 +15,46 @@ import Dropdown from "../../components/Dropdown";
 import InlineDatePicker from "../../components/InlineDatePicker";
 import GuestPicker from "../../components/GuestPicker";
 import { getBusinessInterestFilters } from "../../utils/api";
-import { Compass, Ticket, Home, Utensils, MapPin, X } from "lucide-react";
+import { Compass, Ticket, Home, Utensils, MapPin, X, ChevronDown } from "lucide-react";
 import Loader from "../../components/Loader";
 import TravelJourneyIllustration from "../../components/TravelJourneyIllustration";
 
 const GOOGLE_MAPS_SCRIPT_ID = "google-maps-places-script";
+
+const MobileSelectionSummary = ({ labels }) => {
+  const [expanded, setExpanded] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const transition = { duration: reduceMotion ? 0 : 0.22, ease: "easeInOut" };
+  return (
+    <div className={styles.mobileSelectionCard}>
+      <button type="button" className={styles.selectionToggle} aria-expanded={expanded}
+        aria-controls="mobile-selected-filters" onClick={() => setExpanded(!expanded)}>
+        <span className={styles.selectionIcon}><MapPin size={20} aria-hidden="true" /></span>
+        <span className={styles.selectionCopy}>
+          <strong>Filtered by category</strong>
+          {!expanded && <span className={styles.selectionPreview}>
+            <span>{labels.slice(0, 3).join(", ")}</span>
+            {labels.length > 3 && <small>+ {labels.length - 3} more selections</small>}
+          </span>}
+        </span>
+        <motion.span className={styles.selectionArrow} animate={{ rotate: expanded ? 180 : 0 }} transition={transition}>
+          <ChevronDown size={18} aria-hidden="true" />
+        </motion.span>
+      </button>
+      <div id="mobile-selected-filters" aria-live="polite">
+        <AnimatePresence initial={false} mode="wait">
+          {expanded && <motion.div key="expanded"
+            initial={{ height: 0, opacity: 0, y: -3 }}
+            animate={{ height: "auto", opacity: 1, y: 0 }}
+            exit={{ height: 0, opacity: 0, y: -3 }} transition={transition}
+            style={{ overflow: "hidden" }}>
+            <div className={styles.expandedSelections}>{labels.join(", ")}</div>
+          </motion.div>}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+};
 const GOOGLE_MAPS_API_KEY = process.env.REACT_APP_GOOGLE_MAPS_API_KEY;
 
 const categoryOptions = [
@@ -711,7 +747,7 @@ const Listings = () => {
     });
   };
 
-  const displayCategoryTitle = useMemo(() => {
+  const displayCategoryLabels = useMemo(() => {
     const selections = getCategorySelections(filters.apiCategoryFilter);
     const groups = { "Primary Category": "primaryCategories", "Sub Category": "secondaryCategories", Tags: "tags", "Special Labels": "specialLabels" };
     return selections.map((selection) => {
@@ -719,8 +755,9 @@ const Listings = () => {
       const found = options.find((option) => String(option.id ?? option.name ?? option) === String(selection.value));
       const label = found?.name || (typeof found === "string" ? found : selection.label);
       return !businessInterestFilters && /^\d+$/.test(label) ? null : label;
-    }).filter(Boolean).join(", ");
+    }).filter(Boolean);
   }, [filters.apiCategoryFilter, businessInterestFilters]);
+  const displayCategoryTitle = displayCategoryLabels.join(", ");
 
   return (
     <div className={cn("section", styles.section)}>
@@ -1060,9 +1097,12 @@ const Listings = () => {
             {/* Main Content Area */}
             <main className={styles.main}>
               {displayCategoryTitle && (
+                <React.Fragment key={displayCategoryTitle}>
                 <div className={styles.categoryFilterTitle}>
                   Filtered by category: {displayCategoryTitle}
                 </div>
+                <MobileSelectionSummary labels={displayCategoryLabels} />
+                </React.Fragment>
               )}
 
               {/* Results Toolbar */}
